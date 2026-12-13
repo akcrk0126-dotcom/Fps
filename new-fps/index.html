@@ -100,6 +100,7 @@ button.ghost:hover{color:var(--ink);background:none;border-color:transparent}
 .cgrid button.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
 .cgrid svg{width:26px;height:26px;overflow:visible}
 .srow{display:grid;grid-template-columns:64px 1fr 48px;align-items:center;gap:10px;margin:12px 0}
+#sensV{width:48px;box-sizing:border-box;padding:3px 4px;font:inherit;font-size:13px;text-align:center;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:6px;color:var(--ink);-moz-appearance:textfield}#sensV::-webkit-inner-spin-button,#sensV::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .srow input{width:100%}.srow span{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
 .mtop{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
 .coin{display:inline-flex;align-items:center;gap:7px;font-weight:900;font-size:20px;font-variant-numeric:tabular-nums;color:var(--acc);white-space:nowrap}
@@ -309,7 +310,7 @@ button.ghost:hover{color:var(--ink);background:none;border-color:transparent}
   <div class="card" style="width:min(440px,100%)">
     <div class="shead"><h1>설정</h1><button class="x" id="bSetX" aria-label="닫기">✕</button></div>
     <div class="srow"><label>입력</label><div class="seg" id="devSeg"><button data-d="mouse">마우스</button><button data-d="pad">트랙패드</button></div><span></span></div>
-    <div class="srow"><label for="sens">감도</label><input id="sens" type="range" min="0.2" max="3" step="0.05" value="1"><span id="sensV">1.00</span></div>
+    <div class="srow"><label for="sens">감도</label><input id="sens" type="range" min="0.2" max="3" step="0.01" value="1"><input id="sensV" type="number" min="0.2" max="3" step="0.01" value="1.00" aria-label="감도 숫자" inputmode="decimal"></div>
     <div class="srow"><label for="scopeIn">조준경 감도</label><input id="scopeIn" type="range" min="0.3" max="1.5" step="0.05" value="0.8"><span id="scopeV">0.80</span></div>
     <div class="srow"><label for="fovIn">시야각</label><input id="fovIn" type="range" min="70" max="110" step="1" value="90"><span id="fovV">90</span></div>
     <div class="srow"><label for="volIn">소리</label><input id="volIn" type="range" min="0" max="100" step="1" value="100"><span id="volV">100</span></div>
@@ -324,6 +325,7 @@ button.ghost:hover{color:var(--ink);background:none;border-color:transparent}
     <div class="srow"><label>표적 속도</label><div class="seg s3" id="tsSeg"><button data-s="0">느림</button><button data-s="1">보통</button><button data-s="2">빠름</button></div><span></span></div>
     <div class="srow"><label>킬 소리</label><div class="seg s3" id="ksSeg"><button data-s="0">기본</button><button data-s="1">짧게</button><button data-s="2">끄기</button></div><span></span></div>
     <div class="srow"><label>헤드 연습</label><div class="seg" id="hoSeg"><button data-h="1">켜기</button><button data-h="0">끄기</button></div><span></span></div>
+    <div class="srow"><label for="cszIn">조준점 크기</label><input id="cszIn" type="range" min="50" max="200" step="10" value="100"><span id="cszV">100</span></div>
     <div class="lbl">조준점</div>
     <div class="cgrid" id="crossGrid"></div>
     <div class="row" style="justify-content:space-between;margin-top:12px"><span class="note" id="setNote" style="margin:0"></span><button class="ghost" id="bSetReset">설정 초기화</button></div>
@@ -384,7 +386,7 @@ button.ghost:hover{color:var(--ink);background:none;border-color:transparent}
   <div class="card" style="width:min(400px,100%)">
     <h1 id="pauseTitle">일시정지</h1>
     <p class="sub" id="pauseSub">화면을 클릭하면 계속해요.</p>
-    <div class="row"><button class="pri" id="bResume">계속하기</button><button id="bSet2">설정</button><button id="bKeys2">조작키</button><button id="bResetStats" class="hide">기록 지우기</button><button id="bQuit">나가기</button></div>
+    <div class="row"><button class="pri" id="bResume">계속하기</button><button id="bSet2">설정</button><button id="bKeys2">조작키</button><button id="bRestart" class="hide">다시 시작</button><button id="bResetStats" class="hide">기록 지우기</button><button id="bQuit">나가기</button></div>
   </div>
 </div>
 
@@ -1591,6 +1593,7 @@ document.addEventListener('pointerlockchange', () => {
   if (locked) { $('pauseTitle').textContent = '일시정지'; $('pauseSub').textContent = G.mode === 'online' ? '온라인은 멈추지 않아요.' : '클릭하면 계속해요.'; }
   if (G.mode !== 'menu' && G.phase !== 'over') $('pause').classList.toggle('hide', locked);
   $('bResetStats').classList.toggle('hide', G.mode !== 'range');
+  $('bRestart').classList.toggle('hide', G.mode !== 'range' && G.mode !== 'practice');
   if (!locked) { mouseL = mouseR = false; } else closeSet();
 });
 function lock() {
@@ -1613,9 +1616,11 @@ function rmCheck() {
   $('bAgain').disabled = !!G.rmMe;
   if (G.rmMe && G.rmOpp && G.host) { const mp = pickMap(); send({ t: 'start', nk: G.nick, lo, rm: 1, map: mp }); startMatch('online', true, mp); }
 }
-function sensUi() { const v = curSens(); $('sens').value = v; $('sensV').textContent = (+v).toFixed(2); for (const b of $('devSeg').children) b.classList.toggle('on', b.dataset.d === G.dev); }
+function sensUi() { const v = curSens(); $('sens').value = v; $('sensV').value = (+v).toFixed(2); for (const b of $('devSeg').children) b.classList.toggle('on', b.dataset.d === G.dev); }
 sensUi();
-$('sens').oninput = e => { const v = +e.target.value; if (G.dev === 'pad') { G.sensPad = v; save('nfps_sensPad', v); } else { G.sens = v; save('nfps_sens', v); } $('sensV').textContent = v.toFixed(2); };
+$('sens').oninput = e => { const v = +e.target.value; if (G.dev === 'pad') { G.sensPad = v; save('nfps_sensPad', v); } else { G.sens = v; save('nfps_sens', v); } if (document.activeElement !== $('sensV')) $('sensV').value = v.toFixed(2); };
+$('sensV').addEventListener('change', () => { let v = parseFloat($('sensV').value); if (!isFinite(v)) { sensUi(); return; } v = Math.min(3, Math.max(0.2, Math.round(v * 100) / 100)); $('sens').value = v; $('sens').dispatchEvent(new Event('input')); $('sensV').value = v.toFixed(2); });
+$('sensV').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') $('sensV').blur(); });
 for (const b of $('devSeg').children) b.onclick = () => { G.dev = b.dataset.d; save('nfps_dev', G.dev); sensUi(); };
 $('volIn').value = Math.round(G.vol * 100); $('volV').textContent = Math.round(G.vol * 100);
 $('volIn').oninput = e => { G.vol = +e.target.value / 100; $('volV').textContent = e.target.value; save('nfps_vol', G.vol); if (MASTER) MASTER.gain.value = 0.55 * G.vol; };
@@ -1644,7 +1649,7 @@ function resetSettings() {
   const sl = (id, v) => { $(id).value = v; $(id).dispatchEvent(new Event('input')); };
   const sg = (id, sel) => { const b = $(id).querySelector(sel); if (b) b.click(); };
   sg('devSeg', '[data-d="pad"]'); sl('sens', 1.8); sg('devSeg', '[data-d="mouse"]'); sl('sens', 1);
-  sl('scopeIn', 0.8); sl('fovIn', 90); sl('volIn', 100); sl('stepIn', 100); sl('briIn', 100); sl('shakeIn', 100);
+  sl('scopeIn', 0.8); sl('fovIn', 90); sl('volIn', 100); sl('stepIn', 100); sl('briIn', 100); sl('shakeIn', 100); sl('cszIn', 100);
   sg('opcSeg', '[data-c="red"]'); sg('kcSeg', '[data-k="1"]'); sg('gfxSeg', '[data-q="mid"]'); sg('fpsSeg', '[data-f="0"]');
   sg('ccSeg', '[data-c="0"]'); sg('ksSeg', '[data-s="0"]'); sg('hoSeg', '[data-h="0"]'); sg('tsSeg', '[data-s="1"]');
   const c0 = $('crossGrid').querySelector('[data-i="0"]'); if (c0) c0.click();
@@ -1681,6 +1686,10 @@ function crossSvg(n) {
 }
 const CROSS_NAMES = ['십자', '점', '원', '틈 십자'];
 const CROSS_COL = ['#fff', '#4dff7a', '#ffe14d', '#4de1ff'];
+G.csz = +load('nfps_csz', 1); if (!(G.csz >= 0.5 && G.csz <= 2)) G.csz = 1;
+function cszApply() { $('cross').style.transform = `translate(-50%,-50%) scale(${G.csz})`; $('cszIn').value = Math.round(G.csz * 100); $('cszV').textContent = Math.round(G.csz * 100); }
+$('cszIn').oninput = e => { G.csz = +e.target.value / 100; save('nfps_csz', G.csz); cszApply(); };
+cszApply();
 G.crossC = load('nfps_crossc', 0) | 0; if (!(G.crossC >= 0 && G.crossC <= 3)) G.crossC = 0;
 function ccUi() { for (const b of $('ccSeg').children) b.classList.toggle('on', +b.dataset.c === G.crossC); }
 for (const b of $('ccSeg').children) b.onclick = () => { G.crossC = +b.dataset.c; save('nfps_crossc', G.crossC); ccUi(); applyCross(); };
@@ -2822,6 +2831,7 @@ $('bJoin').onclick = joinRoom;
 $('codeIn').addEventListener('keydown', e => { if (e.key === 'Enter') joinRoom(); });
 $('bPrac').onclick = () => { audioInit(); closeNet(); startMatch('practice', true, pickMap()); };
 $('bRange').onclick = () => { audioInit(); closeNet(); startMatch('range', true); };
+$('bRestart').onclick = () => { if (G.mode !== 'practice' && G.mode !== 'range') return; const m = G.mode; $('pause').classList.add('hide'); if (m === 'range') startMatch('range', true); else startMatch('practice', true, G.map); lock(); };
 $('bCancel').onclick = () => { closeNet(); $('lobby').classList.add('hide'); $('menu').classList.remove('hide'); };
 $('bKeys').onclick = () => $('keysOv').classList.remove('hide');
 $('bHist').onclick = () => { histUi(); $('histOv').classList.remove('hide'); };
