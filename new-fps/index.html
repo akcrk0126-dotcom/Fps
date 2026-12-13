@@ -52,7 +52,7 @@ button.big{min-height:54px;font-size:17px;font-weight:800;text-align:left;paddin
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{min-height:40px;padding:6px 14px;border-radius:999px;font-size:14px;font-weight:600}
 .chip.on{background:var(--acc);border-color:var(--acc);color:#151100;font-weight:800}
-.chip small{opacity:.55;margin-left:6px;font-size:11px;font-weight:700}
+.chip{display:inline-flex;align-items:center;gap:6px}.chip .wic svg{width:30px;height:10px;opacity:.8}.si .wic svg{width:66px;height:22px}.chip small{opacity:.55;margin-left:6px;font-size:11px;font-weight:700}
 button.ghost{background:none;border-color:transparent;color:var(--dim);align-self:flex-start;padding:8px 0;min-height:36px}
 button.ghost:hover{color:var(--ink);background:none;border-color:transparent}
 #status{color:var(--acc);min-height:1.4em;font-size:13px}
@@ -2359,7 +2359,7 @@ function rmUi() {
 }
 function rmHit() {
   const k = me.wr ? 'wall' : me.slide > 0 ? 'slide' : !me.grounded ? 'air' : null; if (!k || RM.done[k]) return;
-  RM[k]++; if (RM[k] >= RM_GOAL[k]) { RM.done[k] = 1; showBanner('미션 완료', RM_N[k], 1.4); try { tn(784, 0.12, 0.25, 'triangle'); tn(1175, 0.25, 0.25, 'triangle', null, 0.1); } catch (e) {} }
+  RM[k]++; if (RM[k] >= RM_GOAL[k]) { RM.done[k] = 1; const all = Object.keys(RM_N).every(x => RM.done[x]); showBanner(all ? '미션 모두 완료' : '미션 완료', RM_N[k], all ? 2.2 : 1.4); if (all) winFx(); try { tn(784, 0.12, 0.25, 'triangle'); tn(1175, 0.25, 0.25, 'triangle', null, 0.1); } catch (e) {} }
   rmUi();
 }
 function hitTarget(t, dmg, head, w) {
@@ -2820,8 +2820,8 @@ function sendState(dt) {
 function lvTag(w) { const m = mst(w); return m.lv || m.pr ? `<small>${'★'.repeat(m.pr)}${m.lv >= MST_MAX ? 'MAX' : m.lv}</small>` : ''; }
 function buildLoadout() {
   $('loadout').innerHTML = SLOT_OPTS.map((opts, i) => `<div title="${i + 1} · ${SLOT_NAMES[i]}"><div class="chips" aria-label="${SLOT_NAMES[i]}">${opts.map(w => owns(w)
-    ? `<button class="chip ${lo[i] === w ? 'on' : ''}" data-s="${i}" data-w="${w}">${WEAP[w].name}${lvTag(w)}</button>`
-    : `<button class="chip lock" data-s="${i}" data-w="${w}">${WEAP[w].name}<small>${PRICE[w]}</small></button>`).join('')}</div></div>`).join('');
+    ? `<button class="chip ${lo[i] === w ? 'on' : ''}" data-s="${i}" data-w="${w}">${wIconHtml(w)}${WEAP[w].name}${lvTag(w)}</button>`
+    : `<button class="chip lock" data-s="${i}" data-w="${w}">${wIconHtml(w)}${WEAP[w].name}<small>${PRICE[w]}</small></button>`).join('')}</div></div>`).join('');
   buildMaps(); buildQuests(); $('coin').textContent = ECO.coin;
 }
 $('loadout').addEventListener('click', e => {
@@ -2900,7 +2900,7 @@ function closeShop() { $('shopOv').classList.add('hide'); shopArm = ''; buildLoa
 function renderShop() {
   $('coin2').textContent = ECO.coin; $('boxPrice').textContent = PRICE_BOX;
   const item = (id, name, own, price, sw) => `<button class="si ${own ? 'own' : ''} ${shopArm === id ? 'arm' : ''}" data-id="${id}"${shopFocus === id.slice(2) ? ' style="border-color:var(--acc)"' : ''}>${sw || ''}${name}<small>${own ? '보유' : shopArm === id ? '한 번 더 누르면 구매' : price}</small></button>`;
-  $('shopW').innerHTML = SLOT_OPTS.flat().filter(w => !FREE_W.includes(w)).map(w => item('w:' + w, WEAP[w].name, owns(w), PRICE[w] + (PRICE[w] > 200 ? ' · 프리미엄' : ''))).join('');
+  $('shopW').innerHTML = SLOT_OPTS.flat().filter(w => !FREE_W.includes(w)).map(w => item('w:' + w, WEAP[w].name, owns(w), PRICE[w] + (PRICE[w] > 200 ? ' · 프리미엄' : ''), wIconHtml(w))).join('');
   $('shopR').innerHTML = WRAPS.map((r, i) => item('r:' + i, r.n, ECO.wraps.includes(i), PRICE_WRAP, `<span class="sw" style="background-image:url(${WRAP_CV[i].toDataURL()})"></span>`)).join('');
 }
 function shopClick(e) {
