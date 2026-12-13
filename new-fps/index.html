@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>FPS (이름 미정)</title>
-<meta name="claude:search" content="브라우저에서 하는 1인칭 1대1 슈팅 게임. 달리기, 점프, 슬라이드, 벽타기로 움직이며 총과 근접 무기로 상대를 처치해 라운드를 따낸다. 방 코드로 친구와 붙거나, 허수아비 연습, 거리별·움직이는 표적과 반응속도 훈련이 있는 사격장, 무기 숙련도로 여는 스킨과 아우라.">
+<meta name="claude:search" content="브라우저에서 하는 1인칭 1대1 슈팅 게임. 달리기, 점프, 슬라이드, 벽타기로 움직이며 총과 근접 무기로 상대를 처치해 라운드를 따낸다. 방 코드로 친구와 붙거나, 허수아비나 봇과 연습, 거리별·움직이는 표적과 반응속도 훈련이 있는 사격장, 무기 숙련도로 여는 스킨과 아우라.">
 <style>
 /*
 VOICE: 군더더기 없는 대전 게임, 짧은 한국어 문구
@@ -107,6 +107,8 @@ button.ghost:hover{color:var(--ink);background:none;border-color:transparent}
 .chip.lock{opacity:.6;border-style:dashed}
 .chip.lock small{opacity:1;color:var(--acc)}
 .qlist{display:flex;flex-direction:column;gap:6px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}.seg button{min-height:36px;padding:6px}.seg button.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
+.strow{display:flex;gap:14px;flex-wrap:wrap;font-weight:700}.strow small{color:var(--dim);font-weight:600;margin-left:4px}
 .q{position:relative;display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;padding:8px 12px;border-radius:10px;background:rgba(255,255,255,.05);overflow:hidden;font-size:13px;font-weight:700}
 .q i{position:absolute;left:0;bottom:0;height:3px;background:var(--acc)}
 .q b{color:var(--dim);font-variant-numeric:tabular-nums;font-size:12px}
@@ -219,7 +221,7 @@ button.ghost:hover{color:var(--ink);background:none;border-color:transparent}
       <div class="col">
         <button class="big pri" id="bHost">방 만들기</button>
         <div class="join"><input type="text" id="codeIn" maxlength="5" placeholder="방 코드" aria-label="방 코드"><button id="bJoin">참가</button></div>
-        <button class="big" id="bPrac">허수아비 연습</button>
+        <button class="big" id="bPrac">연습</button>
         <button class="big" id="bRange">사격장</button>
         <button class="big" id="bSkins">스킨</button>
         <button class="big" id="bShop">상점</button>
@@ -227,8 +229,10 @@ button.ghost:hover{color:var(--ink);background:none;border-color:transparent}
       </div>
       <div class="col">
         <div><div class="lbl">맵</div><select id="mapPick" aria-label="맵"></select></div>
+        <div><div class="lbl">연습 상대</div><select id="botPick" aria-label="연습 상대"><option value="off">허수아비</option><option value="easy">봇 쉬움</option><option value="normal">봇 보통</option><option value="hard">봇 어려움</option></select></div>
         <div class="slots" id="loadout"></div>
         <div><div class="lbl">오늘의 퀘스트</div><div class="qlist" id="quests"></div></div>
+        <div><div class="lbl">전적</div><div class="strow" id="stRow"></div></div>
         <div class="row"><button class="ghost" id="bSet">설정</button><button class="ghost" id="bKeys">조작키</button></div>
         <p id="frameNote" class="note hide">이 미리보기에선 온라인이 막혀 있어요. 웹사이트 주소로 열어 주세요.</p>
         <p id="touchNote" class="note hide">아직 PC 전용이에요.</p>
@@ -254,6 +258,7 @@ button.ghost:hover{color:var(--ink);background:none;border-color:transparent}
 <div id="setOv" class="ov hide">
   <div class="card" style="width:min(440px,100%)">
     <div class="shead"><h1>설정</h1><button class="x" id="bSetX" aria-label="닫기">✕</button></div>
+    <div class="srow"><label>입력</label><div class="seg" id="devSeg"><button data-d="mouse">마우스</button><button data-d="pad">트랙패드</button></div><span></span></div>
     <div class="srow"><label for="sens">감도</label><input id="sens" type="range" min="0.2" max="3" step="0.05" value="1"><span id="sensV">1.00</span></div>
     <div class="srow"><label for="fovIn">시야각</label><input id="fovIn" type="range" min="70" max="110" step="1" value="90"><span id="fovV">90</span></div>
     <div class="srow"><label for="volIn">소리</label><input id="volIn" type="range" min="0" max="100" step="1" value="100"><span id="volV">100</span></div>
@@ -443,6 +448,15 @@ function ecoFix() {
 }
 ecoFix();
 const saveEco = () => save('nfps_eco', ECO);
+const ST = Object.assign({ g: 0, w: 0, k: 0, d: 0, sh: 0, hi: 0, he: 0 }, load('nfps_st', {}));
+for (const k in ST) ST[k] = Math.max(0, ST[k] | 0);
+function statsUi() {
+  const el = document.getElementById('stRow'); if (!el) return;
+  if (!ST.g && !ST.k && !ST.d) { el.innerHTML = '<span><small>친구랑 붙으면 기록돼요</small></span>'; return; }
+  const kd = ST.d ? (ST.k / ST.d).toFixed(2) : ST.k.toFixed(2);
+  const hs = ST.hi ? Math.round(ST.he / ST.hi * 100) + '%' : '–';
+  el.innerHTML = `<span>${ST.w}승 ${ST.g - ST.w}패</span><span>${kd}<small>K/D</small></span><span>${hs}<small>헤드샷</small></span>`;
+}
 const owns = w => ECO.own.includes(w);
 lo = lo.map((w, i) => owns(w) ? w : DEFAULT_LO[i]);
 const dayKey = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
@@ -964,7 +978,8 @@ function makeAvatar(color) {
 }
 
 // ================= 상태 =================
-const G = { mode: 'menu', host: true, idx: 0, hp: [MAX_HP, MAX_HP], score: [0, 0], round: 0, phase: 'wait', t: 0, win: -1, why: '', rsT: 0, oppLo: DEFAULT_LO.slice(), sens: load('nfps_sens', 1), shake: load('nfps_shake', 1), vol: load('nfps_vol', 1), fov: load('nfps_fov', 90), cross: load('nfps_cross', 0), mapPick: load('nfps_map', 'rand'), map: 'arena' };
+const G = { mode: 'menu', host: true, idx: 0, hp: [MAX_HP, MAX_HP], score: [0, 0], round: 0, phase: 'wait', t: 0, win: -1, why: '', rsT: 0, oppLo: DEFAULT_LO.slice(), sens: load('nfps_sens', 1), shake: load('nfps_shake', 1), vol: load('nfps_vol', 1), fov: load('nfps_fov', 90), cross: load('nfps_cross', 0), mapPick: load('nfps_map', 'rand'), map: 'arena', botPick: load('nfps_bot', 'normal'), dev: load('nfps_dev', 'mouse'), sensPad: load('nfps_sensPad', 1.8) };
+const curSens = () => G.dev === 'pad' ? G.sensPad : G.sens;
 if (!(G.fov >= 70 && G.fov <= 110)) G.fov = 90; if (!(G.vol >= 0 && G.vol <= 1)) G.vol = 1; if (!(G.shake >= 0 && G.shake <= 1)) G.shake = 1; if (!(G.cross >= 0 && G.cross <= 3)) G.cross = 0; G.cross |= 0;
 const me = { pos: new V3(), vel: new V3(), yaw: 0, pitch: 0, roll: 0, grounded: false, crouch: false, h: M.H, eyeH: 1.62,
   slide: 0, slideCd: 0, jumpBuf: 0, coyote: 0, wr: null, wrCd: 0, wallLock: 0, lastN: null,
@@ -1216,6 +1231,7 @@ function explode(n) {
       const k = clamp((face + 0.35) / 1.35, 0, 1) * (1 - d / 28);
       me.flash = Math.max(me.flash, 0.4 + 3.2 * k);
     }
+    if (BOT.on) botFlash(p);
   } else { smokeCloud(p); sfx('smoke', p); }
 }
 
@@ -1261,6 +1277,7 @@ function onKill(k) {
   addFeed(txt, mine ? 'var(--me)' : 'var(--op)');
   if (mine) { sfx('kill'); addXp(k.w, 100); killT = 0.55; }
   if (mine && G.mode === 'online') { MS.coin += COIN_KILL; addCoin(COIN_KILL); questAdd('kill', 1); questAdd('wkill', 1, k.w); }
+  if (G.mode === 'online') { if (mine) ST.k++; if (k.v === G.idx) ST.d++; save('nfps_st', ST); statsUi(); }
 }
 function addFeed(txt, color) {
   const d = document.createElement('div'); d.textContent = txt; d.style.color = color; $('feed').prepend(d);
@@ -1314,7 +1331,8 @@ function resetSelf() {
   for (const s2 of SMOKES) scene.remove(s2.g); SMOKES.length = 0;
 }
 function resetDummy() {
-  const s = SPAWN[1]; opp.pos.set(...s.p); opp.tPos.copy(opp.pos); opp.vel.set(0, 0, 0); opp.yaw = s.yaw; opp.pitch = 0; opp.crouch = false;
+  const s = SPAWN[1]; opp.pos.set(...s.p); opp.tPos.copy(opp.pos); opp.vel.set(0, 0, 0); opp.yaw = s.yaw; opp.pitch = 0; opp.crouch = false; opp.air = false;
+  if (BOT.on) { botReset(); BOT.grid = botGrid(opp.pos.y); }
 }
 
 // ================= 입력 =================
@@ -1333,7 +1351,7 @@ addEventListener('contextmenu', e => { if (G.mode !== 'menu') e.preventDefault()
 addEventListener('wheel', e => { if (!locked) return; switchSlot((me.slot + (e.deltaY > 0 ? 1 : 3)) % 4); }, { passive: true });
 addEventListener('mousemove', e => {
   if (!locked) return;
-  const s = 0.0022 * G.sens * (me.scoped ? 0.3 : 1);
+  const s = 0.0022 * curSens() * (me.scoped ? 0.3 : 1);
   me.yaw -= e.movementX * s; me.pitch = clamp(me.pitch - e.movementY * s, -1.5, 1.5);
 });
 document.addEventListener('pointerlockchange', () => {
@@ -1363,8 +1381,10 @@ function rmCheck() {
   $('bAgain').disabled = !!G.rmMe;
   if (G.rmMe && G.rmOpp && G.host) { const mp = pickMap(); send({ t: 'start', lo, rm: 1, map: mp }); startMatch('online', true, mp); }
 }
-$('sens').value = G.sens; $('sensV').textContent = (+G.sens).toFixed(2);
-$('sens').oninput = e => { G.sens = +e.target.value; $('sensV').textContent = G.sens.toFixed(2); save('nfps_sens', G.sens); };
+function sensUi() { const v = curSens(); $('sens').value = v; $('sensV').textContent = (+v).toFixed(2); for (const b of $('devSeg').children) b.classList.toggle('on', b.dataset.d === G.dev); }
+sensUi();
+$('sens').oninput = e => { const v = +e.target.value; if (G.dev === 'pad') { G.sensPad = v; save('nfps_sensPad', v); } else { G.sens = v; save('nfps_sens', v); } $('sensV').textContent = v.toFixed(2); };
+for (const b of $('devSeg').children) b.onclick = () => { G.dev = b.dataset.d; save('nfps_dev', G.dev); sensUi(); };
 $('volIn').value = Math.round(G.vol * 100); $('volV').textContent = Math.round(G.vol * 100);
 $('volIn').oninput = e => { G.vol = +e.target.value / 100; $('volV').textContent = e.target.value; save('nfps_vol', G.vol); if (MASTER) MASTER.gain.value = 0.55 * G.vol; };
 $('volIn').onchange = () => { audioInit(); sfx('hit'); };
@@ -1511,9 +1531,194 @@ function stepMe(dt) {
 function stepDummy(dt) {
   opp.vel.y -= M.grav * dt;
   const r = moveBody(opp.pos, opp.vel, dt, M.R, M.H);
-  if (r.ground) { const f = Math.max(0, 1 - 10 * dt); opp.vel.x *= f; opp.vel.z *= f; }
+  BOT.ground = r.ground; if (r.ground) opp.air = false;
+  if (BOT.on && !opp.air && G.hp[oi()] > 0) {
+    const a = (r.ground ? 45 : 10) * dt;
+    opp.vel.x += clamp(BOT.wx - opp.vel.x, -a, a); opp.vel.z += clamp(BOT.wz - opp.vel.z, -a, a);
+    if (BOT.jump && r.ground) { opp.vel.y = M.jump; BOT.jump = false; }
+  } else if (r.ground) { const f = Math.max(0, 1 - 10 * dt); opp.vel.x *= f; opp.vel.z *= f; }
   if (opp.pos.y < -20) resetDummy();
   opp.tPos.copy(opp.pos);
+}
+
+
+// ================= 연습 봇 =================
+const BOT_LV = {
+  easy:   { name: '쉬움',   spd: 4.8, react: 0.75, turn: 4,  hit: 0.16, head: 0.08, burst: [3, 6],  pause: [0.5, 1.0],  jump: 0 },
+  normal: { name: '보통',   spd: 6.0, react: 0.45, turn: 7,  hit: 0.28, head: 0.15, burst: [5, 10], pause: [0.3, 0.6],  jump: 0.15 },
+  hard:   { name: '어려움', spd: 7.2, react: 0.26, turn: 12, hit: 0.42, head: 0.25, burst: [8, 15], pause: [0.15, 0.35], jump: 0.3 },
+};
+const BOT = { on: false, lv: BOT_LV.normal, wx: 0, wz: 0, jump: false, ground: false, see: 0, shotT: 0, burst: 0, pauseT: 0, ammo: 30, rel: 0, strafe: 1, strafeT: 0, fieldT: 0, field: null, grid: null, blind: 0, stuckT: 0, grids: new Map() };
+const rnd = (a, b) => a + Math.random() * (b - a);
+function botReset() {
+  Object.assign(BOT, { wx: 0, wz: 0, jump: false, see: 0, shotT: 0, burst: Math.round(rnd(...BOT.lv.burst)), pauseT: 0, ammo: 30, rel: 0, strafe: Math.random() < 0.5 ? 1 : -1, strafeT: 0, fieldT: 0, field: null, blind: 0, stuckT: 0 });
+}
+function botGrid(y) {
+  const key = G.map + ':' + Math.round(y); if (BOT.grids.has(key)) return BOT.grids.get(key);
+  let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+  for (const b of BOXES) { x0 = Math.min(x0, b.min[0]); x1 = Math.max(x1, b.max[0]); z0 = Math.min(z0, b.min[2]); z1 = Math.max(z1, b.max[2]); }
+  const S = 0.5, nx = Math.max(1, Math.ceil((x1 - x0) / S)), nz = Math.max(1, Math.ceil((z1 - z0) / S)), N2 = nx * nz;
+  const blk = new Uint8Array(N2), low = new Uint8Array(N2), near = new Uint8Array(N2);
+  const y0 = Math.round(y);
+  const mark = (b, pd, arr) => {
+    const i0 = Math.max(0, Math.floor((b.min[0] - pd - x0) / S + 0.5)), i1 = Math.min(nx - 1, Math.floor((b.max[0] + pd - x0) / S - 0.5));
+    const j0 = Math.max(0, Math.floor((b.min[2] - pd - z0) / S + 0.5)), j1 = Math.min(nz - 1, Math.floor((b.max[2] + pd - z0) / S - 0.5));
+    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) arr[i * nz + j] = 1;
+  };
+  for (const b of BOXES) {
+    if (b.max[1] <= y0 + 0.05 || b.min[1] >= y0 + 1.7) continue; // 바닥이거나 머리 위
+    if (b.max[1] <= y0 + 1.25) { mark(b, M.R, low); continue; } // 점프로 넘는 낮은 것
+    mark(b, M.R + 0.05, blk); mark(b, M.R + 0.8, near); // 벽 바로 옆은 되도록 피함
+  }
+  const g = { x0, z0, S, nx, nz, blk, low, near, y: y0 }; BOT.grids.set(key, g); return g;
+}
+function gCell(g, x, z) { const i = Math.floor((x - g.x0) / g.S), j = Math.floor((z - g.z0) / g.S); return i < 0 || j < 0 || i >= g.nx || j >= g.nz ? -1 : i * g.nz + j; }
+function botField(g, x, z) {
+  const dist = new Int16Array(g.nx * g.nz).fill(-1); let s = gCell(g, x, z); if (s < 0) return dist;
+  if (g.blk[s]) { // 막힌 칸에서 시작하면 가장 가까운 열린 칸에서 시작
+    const ci = (s / g.nz) | 0, cj = s % g.nz; let best = -1, bd = 1e9;
+    for (let di = -12; di <= 12; di++) for (let dj = -12; dj <= 12; dj++) {
+      const a = ci + di, b = cj + dj; if (a < 0 || b < 0 || a >= g.nx || b >= g.nz) continue;
+      const n = a * g.nz + b, d = di * di + dj * dj; if (!g.blk[n] && d < bd) { bd = d; best = n; }
+    }
+    if (best >= 0) s = best;
+  }
+  // 칸 비용: 보통 2, 벽 옆 5, 낮은 장애물 4 (버킷 다익스트라)
+  const B = [[s]]; dist[s] = 0;
+  for (let d = 0; d < B.length; d++) {
+    const bk = B[d]; if (!bk) continue;
+    for (const c of bk) {
+      if (dist[c] !== d) continue; const i = (c / g.nz) | 0, j = c % g.nz;
+      for (const n of [i > 0 ? c - g.nz : -1, i < g.nx - 1 ? c + g.nz : -1, j > 0 ? c - 1 : -1, j < g.nz - 1 ? c + 1 : -1]) {
+        if (n < 0 || g.blk[n]) continue; const nd = d + (g.near[n] ? 5 : g.low[n] ? 4 : 2);
+        if (dist[n] < 0 || nd < dist[n]) { dist[n] = nd; (B[nd] || (B[nd] = [])).push(n); }
+      }
+    }
+    B[d] = null;
+  }
+  return dist;
+}
+// 나한테 가는 길. 못 가면(다른 층 등) 갈 수 있는 곳 중 나와 제일 가까운 곳으로
+function botFieldTo(g) {
+  const f = botField(g, me.pos.x, me.pos.z), c = gCell(g, opp.pos.x, opp.pos.z);
+  if (c >= 0 && f[c] >= 0) return f;
+  const fb = botField(g, opp.pos.x, opp.pos.z); let best = -1, bd = 1e9;
+  for (let n = 0; n < fb.length; n++) {
+    if (fb[n] < 0) continue; const i = (n / g.nz) | 0, j = n % g.nz;
+    const d = Math.hypot(g.x0 + (i + 0.5) * g.S - me.pos.x, g.z0 + (j + 0.5) * g.S - me.pos.z) + (g.low[n] ? 0 : 0.01);
+    if (d < bd) { bd = d; best = n; }
+  }
+  if (best < 0) return f;
+  const i = (best / g.nz) | 0, j = best % g.nz;
+  return botField(g, g.x0 + (i + 0.5) * g.S, g.z0 + (j + 0.5) * g.S);
+}
+// 길 따라 몇 칸 앞 지점
+function botPathDir() {
+  const g = BOT.grid, f = BOT.field; if (!g || !f) return null;
+  let c = gCell(g, opp.pos.x, opp.pos.z);
+  if (c < 0 || f[c] < 0) { // 벽에 붙어 칸이 막혔으면 가까운 열린 칸으로
+    const ci = Math.floor((opp.pos.x - g.x0) / g.S), cj = Math.floor((opp.pos.z - g.z0) / g.S); let best = -1, bd = 1e9;
+    for (let r = 1; r <= 12 && best < 0; r++) for (let di = -r; di <= r; di++) for (let dj = -r; dj <= r; dj++) {
+      const a = ci + di, b = cj + dj; if (a < 0 || b < 0 || a >= g.nx || b >= g.nz) continue;
+      const n = a * g.nz + b; if (f[n] < 0) continue; const sc = f[n] + Math.hypot(di, dj) * 2; if (sc < bd) { bd = sc; best = n; }
+    }
+    if (best < 0) return null; c = best;
+  } else
+  for (let k = 0; k < 4; k++) {
+    const i = (c / g.nz) | 0, j = c % g.nz; let best = c;
+    for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const a = i + di, b = j + dj; if (a < 0 || b < 0 || a >= g.nx || b >= g.nz) continue;
+      const n = a * g.nz + b; if (f[n] >= 0 && f[n] < f[best]) best = n;
+    }
+    if (best === c) break; c = best;
+  }
+  const i = (c / g.nz) | 0, j = c % g.nz;
+  const dx = g.x0 + (i + 0.5) * g.S - opp.pos.x, dz = g.z0 + (j + 0.5) * g.S - opp.pos.z, l = Math.hypot(dx, dz);
+  return l > 0.05 ? [dx / l, dz / l] : null;
+}
+function smokeBlocks(a, b) {
+  const ab = b.clone().sub(a), L2 = ab.lengthSq() || 1;
+  for (const s of SMOKES) {
+    if (s.t < 0.8 || s.t > s.life - 1) continue;
+    const c = s.g.position.clone().add(new V3(0, 1.8, 0));
+    const t = clamp(c.clone().sub(a).dot(ab) / L2, 0, 1);
+    if (a.clone().addScaledVector(ab, t).distanceTo(c) < 3) return true;
+  }
+  return false;
+}
+function botEye() { return new V3(opp.pos.x, opp.pos.y + 1.6, opp.pos.z); }
+function botFlash(p) {
+  const be = botEye(), d = be.distanceTo(p);
+  if (d < 28 && losTo(p.clone().add(new V3(0, 0.15, 0)), be)) {
+    const face = fwdVec(opp.yaw, opp.pitch).dot(p.clone().sub(be).normalize());
+    const k = clamp((face + 0.35) / 1.35, 0, 1) * (1 - d / 28);
+    BOT.blind = Math.max(BOT.blind, (0.4 + 3.2 * k) * 0.8);
+  }
+}
+function botFire(be, target, dist) {
+  const L = BOT.lv, mySpd = Math.hypot(me.vel.x, me.vel.z);
+  let p = L.hit * clamp(1.15 - dist / 45, 0.35, 1.1) * (mySpd > 7 ? 0.7 : 1) * (me.grounded ? 1 : 0.8);
+  const hit = Math.random() < p, head = hit && Math.random() < L.head;
+  const dir = target.clone().sub(be).normalize();
+  const muzzle = be.clone().addScaledVector(dir, 0.6).add(new V3(0, -0.2, 0));
+  let end;
+  if (hit) end = head ? eye() : new V3(me.pos.x, me.pos.y + (me.crouch ? 0.5 : 0.9), me.pos.z);
+  else {
+    const side = new V3(-dir.z, 0, dir.x).normalize().multiplyScalar(rnd(0.5, 1.4) * (Math.random() < 0.5 ? -1 : 1));
+    const aim = target.clone().add(side).add(new V3(0, rnd(-0.6, 0.8), 0)); const d2 = aim.sub(be).normalize();
+    end = be.clone().addScaledVector(d2, rayWorld(be, d2, 120));
+  }
+  tracer(muzzle, end, 0xffb0a0); sfx('ar', be);
+  if (hit) applyDamage(G.idx, Math.round(WEAP.ar.dmg * (head ? WEAP.ar.head : 1)), oi(), { w: 'ar', part: head ? 'head' : 'body' });
+}
+function botThink(dt) {
+  BOT.wx = BOT.wz = 0;
+  if (!BOT.on || G.mode !== 'practice' || G.hp[oi()] <= 0 || !live()) { BOT.see = 0; return; }
+  const L = BOT.lv; BOT.blind = Math.max(0, BOT.blind - dt);
+  const be = botEye(), myEye = eye(), target = new V3(me.pos.x, me.pos.y + (me.crouch ? 0.6 : 1.1), me.pos.z);
+  const dist = be.distanceTo(myEye);
+  const vis = alive() && BOT.blind <= 0 && losTo(be, myEye) && !smokeBlocks(be, myEye);
+  BOT.see = vis ? BOT.see + dt : 0;
+  // 몸 돌리기
+  let ty = opp.yaw, tp = 0;
+  if (vis) { const d = target.clone().sub(be); ty = Math.atan2(-d.x, -d.z); tp = Math.asin(clamp(d.y / (d.length() || 1), -1, 1)); }
+  else { const v = Math.hypot(opp.vel.x, opp.vel.z); if (v > 1) ty = Math.atan2(-opp.vel.x, -opp.vel.z); }
+  let dy = Math.atan2(Math.sin(ty - opp.yaw), Math.cos(ty - opp.yaw)); const tr = L.turn * dt;
+  opp.yaw += clamp(dy, -tr, tr); opp.pitch += clamp(tp - opp.pitch, -tr, tr);
+  // 길찾기 (0.4초마다)
+  if (Math.abs((BOT.grid ? BOT.grid.y : 1e9) - Math.round(opp.pos.y)) > 0 && BOT.ground) BOT.grid = botGrid(opp.pos.y);
+  BOT.fieldT -= dt;
+  if (BOT.fieldT <= 0 && BOT.grid) { BOT.fieldT = 0.4; BOT.field = botFieldTo(BOT.grid); }
+  // 이동
+  let mx = 0, mz = 0;
+  if (vis) {
+    BOT.strafeT -= dt; if (BOT.strafeT <= 0) { BOT.strafeT = rnd(0.5, 1.5); if (Math.random() < 0.6) BOT.strafe *= -1; }
+    const fx = -Math.sin(opp.yaw), fz = -Math.cos(opp.yaw);
+    const fwd = dist > 18 ? 0.8 : dist < 7 ? -0.6 : 0;
+    mx = -fz * BOT.strafe + fx * fwd; mz = fx * BOT.strafe + fz * fwd;
+    if (dist > 18) { const pd = botPathDir(); if (pd) { mx = pd[0] + mx * 0.4; mz = pd[1] + mz * 0.4; } }
+    if (BOT.ground && L.jump && Math.random() < L.jump * dt) BOT.jump = true;
+  } else {
+    const pd = botPathDir();
+    if (pd) { mx = pd[0]; mz = pd[1]; } else { const dx = me.pos.x - opp.pos.x, dz = me.pos.z - opp.pos.z, l = Math.hypot(dx, dz) || 1; mx = dx / l; mz = dz / l; }
+  }
+  const ml = Math.hypot(mx, mz);
+  if (ml > 0.01) {
+    BOT.wx = mx / ml * L.spd; BOT.wz = mz / ml * L.spd;
+    if (BOT.ground && BOT.grid) { const n = gCell(BOT.grid, opp.pos.x + mx / ml * 0.7, opp.pos.z + mz / ml * 0.7); if (n >= 0 && BOT.grid.low[n]) BOT.jump = true; }
+    const v = Math.hypot(opp.vel.x, opp.vel.z);
+    if (BOT.ground && v < L.spd * 0.3) { BOT.stuckT += dt; if (BOT.stuckT > 0.35) { BOT.stuckT = 0; BOT.jump = true; BOT.strafe *= -1; } } else BOT.stuckT = 0;
+  }
+  // 사격
+  if (BOT.rel > 0) { BOT.rel -= dt; if (BOT.rel <= 0) BOT.ammo = 30; return; }
+  if (!vis || BOT.see < L.react || Math.abs(dy) > 0.3) return;
+  if (BOT.pauseT > 0) { BOT.pauseT -= dt; return; }
+  BOT.shotT -= dt;
+  while (BOT.shotT <= 0 && BOT.ammo > 0 && G.hp[G.idx] > 0 && live()) {
+    BOT.shotT += WEAP.ar.rate; BOT.ammo--; botFire(be, target, dist);
+    if (--BOT.burst <= 0) { BOT.burst = Math.round(rnd(...L.burst)); BOT.pauseT = rnd(...L.pause); BOT.shotT = 0; break; }
+  }
+  if (BOT.ammo <= 0) { BOT.rel = WEAP.ar.reload; }
 }
 
 // ================= 공격 =================
@@ -1836,8 +2041,8 @@ function updateHud(dt) {
   if (G.phase === 'ot') { tm.textContent = '연장 ' + fmtT(G.t); tm.className = 'ot'; }
   else if (G.phase === 'live') { tm.textContent = fmtT(G.t); tm.className = ''; }
   else if (G.phase === 'pre') { tm.textContent = fmtT(ROUND_T); tm.className = ''; }
-  const pk = G.score[my] * 10 + G.score[op] + G.mode;
-  if (rndKey !== pk) { rndKey = pk; const pips = (n, c) => `<span class="pp ${c}">${Array.from({ length: WIN }, (_, i) => `<i class="${i < n ? 'f' : ''}"></i>`).join('')}</span>`; $('rnd').innerHTML = pips(G.score[my], 'pm') + (G.mode === 'practice' ? '<span>연습</span>' : '') + pips(G.score[op], 'po'); }
+  const pk = G.score[my] * 10 + G.score[op] + G.mode + (BOT.on ? BOT.lv.name : '');
+  if (rndKey !== pk) { rndKey = pk; const pips = (n, c) => `<span class="pp ${c}">${Array.from({ length: WIN }, (_, i) => `<i class="${i < n ? 'f' : ''}"></i>`).join('')}</span>`; $('rnd').innerHTML = pips(G.score[my], 'pm') + (G.mode === 'practice' ? `<span>${BOT.on ? '봇 ' + BOT.lv.name : '연습'}</span>` : '') + pips(G.score[op], 'po'); }
   const hp = G.hp[my]; $('hpnum').textContent = hp; $('hpfill').style.width = (hp / MAX_HP * 100) + '%';
   $('hpfill').style.background = hp > 60 ? 'var(--me)' : hp > 30 ? 'var(--acc)' : 'var(--op)';
   const k = curW(), w = WEAP[k];
@@ -1891,7 +2096,8 @@ function showOver() {
   $('overSub').textContent = `${G.score[my]} : ${G.score[oi()]}` + (G.mode === 'practice' ? ' (연습)' : '');
   const pct = (a, b) => b ? Math.round(a / b * 100) + '%' : '–';
   $('bAgain').classList.toggle('hide', G.mode !== 'online' && G.mode !== 'practice'); $('bAgain').disabled = false; $('againNote').textContent = G.mode === 'online' && G.rmOpp ? '상대가 한 판 더 원해요' : '';
-  if (G.mode === 'online' && !G.paid) { G.paid = true; if (won) { MS.coin += COIN_WIN; addCoin(COIN_WIN); questAdd('win', 1); } }
+  if (G.mode === 'online' && !G.paid) { G.paid = true; if (won) { MS.coin += COIN_WIN; addCoin(COIN_WIN); questAdd('win', 1); }
+    ST.g++; if (won) ST.w++; ST.sh += MS.shots; ST.hi += MS.hits; ST.he += MS.heads; save('nfps_st', ST); statsUi(); }
   $('overCoin').textContent = G.mode === 'online' ? `+${MS.coin}` : '';
   $('overStats').innerHTML = [[pct(MS.hits, MS.shots), '명중률'], [pct(MS.heads, MS.hits), '헤드샷'], [Math.round(MS.dmg), '준 피해']].map(([v, l]) => `<div><b>${v}</b><small>${l}</small></div>`).join('');
   $('over').classList.remove('hide'); $('pause').classList.add('hide');
@@ -2101,6 +2307,10 @@ function buildMaps() {
   $('mapPick').value = opts.some(o => o[0] === G.mapPick) ? G.mapPick : 'rand';
 }
 $('mapPick').addEventListener('change', () => { G.mapPick = $('mapPick').value; save('nfps_map', G.mapPick); });
+if (!BOT_LV[G.botPick] && G.botPick !== 'off') G.botPick = 'normal';
+$('botPick').value = G.botPick;
+$('botPick').addEventListener('change', () => { G.botPick = $('botPick').value; save('nfps_bot', G.botPick); });
+statsUi();
 function buildQuests() {
   if (rollQuests()) {}
   $('quests').innerHTML = ECO.q.map(q => `<div class="q ${q.done ? 'done' : ''}"><span>${qText(q)}</span><b>${q.g}/${q.n}</b><em>+${QT[q.t].r}</em><i style="width:${Math.round(q.g / q.n * 100)}%"></i></div>`).join('');
@@ -2290,6 +2500,7 @@ function startMatch(mode, host, map) {
   G.mode = mode; G.host = host; G.idx = host ? 0 : 1; G.netWait = 0; G.rmMe = G.rmOpp = false; G.ping = mode === 'online' && G.ping > 0 ? G.ping : 0; MS.shots = MS.hits = MS.heads = MS.dmg = MS.coin = 0; G.paid = false;
   G.score = [0, 0]; G.round = 0; G.hp = [MAX_HP, MAX_HP]; G.phase = 'wait'; G.t = 0; lastPh = '';
   opp.mesh.visible = mode !== 'range'; opp.mesh.userData.mats[0].color.set(0xff5a5a); opp.sk = 0; opp.au = 0; opp.wr = -1;
+  BOT.on = mode === 'practice' && G.botPick !== 'off'; BOT.lv = BOT_LV[G.botPick] || BOT_LV.normal; BOT.grid = null; BOT.grids.clear();
   opp.w = mode === 'practice' ? 'ar' : G.oppLo[0];
   if (mode === 'practice') G.oppLo = DEFAULT_LO.slice();
   resetSelf();
@@ -2334,7 +2545,7 @@ function frame() {
     const steps = Math.ceil(dt / (1 / 120)); const sdt = dt / steps;
     for (let i = 0; i < steps; i++) {
       stepMe(sdt);
-      if (G.mode === 'practice') stepDummy(sdt);
+      if (G.mode === 'practice') { if (i === 0) botThink(dt); stepDummy(sdt); }
       pressed.Space = false; pressed.KeyC = false;
     }
     stepAttack(dt);
@@ -2363,7 +2574,7 @@ function frame() {
 buildLoadout();
 addEventListener('pagehide', () => { if (mstDirty) saveMst(); });
 requestAnimationFrame(frame);
-window.NFPS = { PEND, showPend, eco: () => ECO, MAPS, MATCH_MAPS, questAdd, openShop, closeShop, pickMap, VMODELS, prevDrag, MS, NET, netLost, G, me, opp, K, pressed, WEAP, BOXES, lo, RT, STW, curST, REC, DR, POP, MST, mst, addXp, openSkins, closeSkins, setMap, hitTarget, drillStart, SKINS, startMatch, quitToMenu, claimHit, onNet, setMouse: v => { mouseL = v; if (v) me.fired = false; }, setMouseR: v => { mouseR = v; }, switchSlot, throwNade, wallNormal };
+window.NFPS = { BOT, BOT_LV, ST, statsUi, curSens, botThink, botGrid, PEND, showPend, eco: () => ECO, MAPS, MATCH_MAPS, questAdd, openShop, closeShop, pickMap, VMODELS, prevDrag, MS, NET, netLost, G, me, opp, K, pressed, WEAP, BOXES, lo, RT, STW, curST, REC, DR, POP, MST, mst, addXp, openSkins, closeSkins, setMap, hitTarget, drillStart, SKINS, startMatch, quitToMenu, claimHit, onNet, setMouse: v => { mouseL = v; if (v) me.fired = false; }, setMouseR: v => { mouseR = v; }, switchSlot, throwNade, wallNormal };
 }
 
 </script>
