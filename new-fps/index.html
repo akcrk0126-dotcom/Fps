@@ -99,6 +99,9 @@ button.ghost:hover{color:var(--ink);background:none;border-color:transparent}
 .cgrid svg{width:26px;height:26px;overflow:visible}
 .srow{display:grid;grid-template-columns:64px 1fr 48px;align-items:center;gap:10px;margin:12px 0}
 .srow input{width:100%}.srow span{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+.ostats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0 6px}
+.ostats div{background:rgba(255,255,255,.05);border-radius:10px;padding:10px 4px}
+.ostats b{display:block;font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}.ostats small{color:var(--dim);font-size:12px}
 /* HUD */
 #hud{position:fixed;inset:0;pointer-events:none;z-index:10;font-weight:600;text-shadow:0 1px 3px rgba(0,0,0,.8)}
 #top{position:absolute;top:12px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px}
@@ -205,6 +208,7 @@ button.ghost:hover{color:var(--ink);background:none;border-color:transparent}
     <div class="srow"><label for="sens">감도</label><input id="sens" type="range" min="0.2" max="3" step="0.05" value="1"><span id="sensV">1.00</span></div>
     <div class="srow"><label for="fovIn">시야각</label><input id="fovIn" type="range" min="70" max="110" step="1" value="90"><span id="fovV">90</span></div>
     <div class="srow"><label for="volIn">소리</label><input id="volIn" type="range" min="0" max="100" step="1" value="100"><span id="volV">100</span></div>
+    <div class="srow"><label for="shakeIn">흔들림</label><input id="shakeIn" type="range" min="0" max="100" step="5" value="100"><span id="shakeV">100</span></div>
     <div class="lbl">조준점</div>
     <div class="cgrid" id="crossGrid"></div>
   </div>
@@ -249,6 +253,7 @@ button.ghost:hover{color:var(--ink);background:none;border-color:transparent}
   <div class="card" style="width:min(400px,100%);text-align:center">
     <h1 id="overTitle">승리!</h1>
     <p class="sub" id="overSub">5 : 3</p>
+    <div class="ostats" id="overStats"></div>
     <div class="row" style="justify-content:center"><button class="pri" id="bMenu">메뉴로</button></div>
   </div>
 </div>
@@ -558,8 +563,8 @@ function makeAvatar(color) {
 }
 
 // ================= 상태 =================
-const G = { mode: 'menu', host: true, idx: 0, hp: [MAX_HP, MAX_HP], score: [0, 0], round: 0, phase: 'wait', t: 0, win: -1, why: '', rsT: 0, oppLo: DEFAULT_LO.slice(), sens: load('nfps_sens', 1), vol: load('nfps_vol', 1), fov: load('nfps_fov', 90), cross: load('nfps_cross', 0) };
-if (!(G.fov >= 70 && G.fov <= 110)) G.fov = 90; if (!(G.vol >= 0 && G.vol <= 1)) G.vol = 1; if (!(G.cross >= 0 && G.cross <= 3)) G.cross = 0; G.cross |= 0;
+const G = { mode: 'menu', host: true, idx: 0, hp: [MAX_HP, MAX_HP], score: [0, 0], round: 0, phase: 'wait', t: 0, win: -1, why: '', rsT: 0, oppLo: DEFAULT_LO.slice(), sens: load('nfps_sens', 1), shake: load('nfps_shake', 1), vol: load('nfps_vol', 1), fov: load('nfps_fov', 90), cross: load('nfps_cross', 0) };
+if (!(G.fov >= 70 && G.fov <= 110)) G.fov = 90; if (!(G.vol >= 0 && G.vol <= 1)) G.vol = 1; if (!(G.shake >= 0 && G.shake <= 1)) G.shake = 1; if (!(G.cross >= 0 && G.cross <= 3)) G.cross = 0; G.cross |= 0;
 const me = { pos: new V3(), vel: new V3(), yaw: 0, pitch: 0, roll: 0, grounded: false, crouch: false, h: M.H, eyeH: 1.62,
   slide: 0, slideCd: 0, jumpBuf: 0, coyote: 0, wr: null, wrCd: 0, wallLock: 0, lastN: null,
   slot: 0, lastSlot: 1, cd: 0, swap: 0, ammo: {}, reload: 0, fired: false, scoped: false, nade: 1,
@@ -788,11 +793,12 @@ function explode(n) {
 }
 
 // ================= 판정/네트워크 공통 =================
-const NET = { peer: null, conn: null, sendT: 0 };
+const NET = { peer: null, conn: null, sendT: 0, code: '' };
+const MS = { shots: 0, hits: 0, heads: 0, dmg: 0 }; // 이번 판 내 기록
 function send(m) { if (NET.conn && NET.conn.open) { try { NET.conn.send(m); } catch (e) {} } }
 function claimHit(target, dmg, info) {
   if (G.mode === 'range') { if (target !== G.idx && FOE.rt) hitTarget(FOE.rt, dmg, info.part === 'head', info.w); return; }
-  if (target !== G.idx && live() && G.hp[target] > 0) addXp(info.w, Math.min(dmg, MAXD[info.w] || dmg, G.hp[target]));
+  if (target !== G.idx && live() && G.hp[target] > 0) { const dd = Math.min(dmg, MAXD[info.w] || dmg, G.hp[target]); addXp(info.w, dd); MS.dmg += dd; }
   if (G.host) applyDamage(target, dmg, G.idx, info);
   else send({ t: 'hit', tg: target, d: dmg, w: info.w, part: info.part, back: info.back ? 1 : 0, imp: info.imp || null });
 }
@@ -855,7 +861,7 @@ function resolveTimeout(wasOT) {
   else endRound(Math.random() < 0.5 ? 0 : 1, 'rand');
 }
 function hostTick(dt) {
-  if (G.mode === 'range' || G.phase === 'wait' || G.phase === 'over') return;
+  if (G.mode === 'range' || G.phase === 'wait' || G.phase === 'over' || G.netWait > 0) return;
   G.t -= dt;
   if (G.t <= 0) {
     if (G.phase === 'pre') { G.phase = 'live'; G.t = ROUND_T; broadcastRS(); }
@@ -923,6 +929,8 @@ $('sens').oninput = e => { G.sens = +e.target.value; $('sensV').textContent = G.
 $('volIn').value = Math.round(G.vol * 100); $('volV').textContent = Math.round(G.vol * 100);
 $('volIn').oninput = e => { G.vol = +e.target.value / 100; $('volV').textContent = e.target.value; save('nfps_vol', G.vol); if (MASTER) MASTER.gain.value = 0.55 * G.vol; };
 $('volIn').onchange = () => { audioInit(); sfx('hit'); };
+$('shakeIn').value = Math.round(G.shake * 100); $('shakeV').textContent = Math.round(G.shake * 100);
+$('shakeIn').oninput = e => { G.shake = +e.target.value / 100; $('shakeV').textContent = e.target.value; save('nfps_shake', G.shake); };
 $('fovIn').value = G.fov; $('fovV').textContent = G.fov;
 $('fovIn').oninput = e => { G.fov = +e.target.value; $('fovV').textContent = G.fov; save('nfps_fov', G.fov); };
 // 조준점 4종: 십자, 점, 원, 틈 십자
@@ -1103,7 +1111,7 @@ function fireGun(w, k) {
   const tc = trCol(k); for (const e of ends) tracer(muzzle, e, tc);
   total = Math.round(total);
   if (G.mode === 'range') rangeShot(per);
-  else if (total > 0) { claimHit(oi(), total, { w: k, part: head ? 'head' : 'body' }); hitMark(head, total); }
+  else { if (live()) { MS.shots++; if (total > 0) { MS.hits++; if (head) MS.heads++; } } if (total > 0) { claimHit(oi(), total, { w: k, part: head ? 'head' : 'body' }); hitMark(head, total); } }
   me.pitch = clamp(me.pitch + w.kick, -1.5, 1.5);
   sfx(k);
   send({ t: 'fx', k: 'shot', w: k, a: muzzle.toArray().map(r2), b: ends.map(e => e.toArray().map(r2)) });
@@ -1441,6 +1449,8 @@ function showOver() {
   const my = G.idx, won = G.score[my] > G.score[oi()];
   $('overTitle').textContent = won ? '승리!' : '패배';
   $('overSub').textContent = `${G.score[my]} : ${G.score[oi()]}` + (G.mode === 'practice' ? ' (연습)' : '');
+  const pct = (a, b) => b ? Math.round(a / b * 100) + '%' : '–';
+  $('overStats').innerHTML = [[pct(MS.hits, MS.shots), '명중률'], [pct(MS.heads, MS.hits), '헤드샷'], [Math.round(MS.dmg), '준 피해']].map(([v, l]) => `<div><b>${v}</b><small>${l}</small></div>`).join('');
   $('over').classList.remove('hide'); $('pause').classList.add('hide');
   if (document.pointerLockElement) document.exitPointerLock();
 }
@@ -1452,7 +1462,7 @@ function updateVM(dt) {
   for (const m in VMODELS) VMODELS[m].visible = m === k && alive() && !me.scoped;
   const g = VMODELS[k];
   const hs = Math.hypot(me.vel.x, me.vel.z); if (me.grounded && hs > 1 && me.slide <= 0) bob += dt * hs * 1.3;
-  const bx2 = Math.sin(bob) * 0.012, by = -Math.abs(Math.cos(bob)) * 0.012;
+  const bx2 = Math.sin(bob) * 0.012 * G.shake, by = -Math.abs(Math.cos(bob)) * 0.012 * G.shake;
   me.kick = Math.max(0, me.kick - dt * 10);
   const swapOff = Math.max(0, me.swap) * 1.2;
   g.position.set(0.28 + bx2, -0.26 + by - swapOff - (me.reload > 0 ? 0.12 : 0), -0.5 + me.kick * 0.06);
@@ -1513,13 +1523,34 @@ function netAvailable() {
   return true;
 }
 function closeNet() {
-  try { NET.conn && NET.conn.close(); } catch (e) {} try { NET.peer && NET.peer.destroy(); } catch (e) {}
-  NET.conn = NET.peer = null;
+  const c = NET.conn, p = NET.peer; NET.conn = NET.peer = null; // 먼저 비워서 끊김 처리가 다시 안 돌게
+  try { c && c.close(); } catch (e) {} try { p && p.destroy(); } catch (e) {}
 }
 function wire(c) {
   c.on('data', onNet);
-  c.on('close', () => { if (G.mode === 'online' && G.phase !== 'over') quitToMenu('상대와 연결이 끊겼어요.'); });
+  c.on('close', () => { if (NET.conn !== c) return; NET.conn = null; if (G.mode === 'online' && G.phase !== 'over') netLost(); });
   c.on('error', e => { $('status').textContent = errText(e); });
+}
+// 연결이 끊기면 60초 동안 같은 방 코드로 다시 들어올 수 있어요. 그동안 시간은 멈춰요.
+const NET_WAIT = 60;
+function netLost() {
+  G.netWait = NET_WAIT; opp.mesh.visible = false; mouseL = false;
+  if (!G.host) netRetry();
+}
+function netBack() { G.netWait = 0; opp.mesh.visible = true; opp.last = now(); showBanner('다시 연결됐어요', '', 1.2); }
+let retryT = null;
+function netRetry() {
+  clearTimeout(retryT);
+  if (G.mode !== 'online' || G.host || !(G.netWait > 0)) return;
+  closeNet();
+  let p; try { p = new Peer(peerOpts()); } catch (e) { retryT = setTimeout(netRetry, 3000); return; }
+  NET.peer = p;
+  p.on('open', () => {
+    const c = p.connect('akfps-' + NET.code, { reliable: true }); NET.conn = c; wire(c);
+    c.on('open', () => { c.send({ t: 'hello', lo, back: 1 }); });
+  });
+  p.on('error', () => { clearTimeout(retryT); if (G.netWait > 0) retryT = setTimeout(netRetry, 3000); });
+  retryT = setTimeout(() => { if (G.netWait > 0 && !(NET.conn && NET.conn.open)) netRetry(); }, 6000);
 }
 function hostRoom() {
   if (!netAvailable()) return;
@@ -1528,11 +1559,12 @@ function hostRoom() {
   $('menu').classList.add('hide'); $('lobby').classList.remove('hide');
   $('lobbyCode').textContent = '…'; $('lobbyStatus').textContent = '연결 서버에 방을 만드는 중…';
   let p; try { p = new Peer('akfps-' + code, peerOpts()); } catch (e) { $('lobbyStatus').textContent = errText(e); return; }
-  NET.peer = p;
+  NET.peer = p; NET.code = code;
+  p.on('disconnected', () => { try { if (!p.destroyed) p.reconnect(); } catch (e) {} });
   p.on('open', () => { $('lobbyCode').textContent = code; $('lobbyStatus').textContent = '친구를 기다리는 중… (학교 와이파이에서는 막힐 수 있어요)'; });
   p.on('connection', c => {
-    if (NET.conn) { c.on('open', () => c.close()); return; }
-    NET.conn = c; wire(c); $('lobbyStatus').textContent = '친구가 들어오는 중…';
+    if (NET.conn && NET.conn.open && !(G.netWait > 0)) { c.on('open', () => c.close()); return; }
+    const old = NET.conn; NET.conn = c; wire(c); if (old) { try { old.close(); } catch (e) {} } if (G.mode === 'menu') $('lobbyStatus').textContent = '친구가 들어오는 중…';
   });
   p.on('error', e => { $('lobbyStatus').textContent = errText(e); });
 }
@@ -1543,7 +1575,7 @@ function joinRoom() {
   audioInit(); closeNet();
   $('status').textContent = '연결하는 중…';
   let p; try { p = new Peer(peerOpts()); } catch (e) { $('status').textContent = errText(e); return; }
-  NET.peer = p;
+  NET.peer = p; NET.code = code;
   const to = setTimeout(() => { if (G.mode === 'menu') { $('status').textContent = '연결이 너무 오래 걸려요. 네트워크가 막혔을 수 있어요.'; closeNet(); } }, 15000);
   p.on('open', () => {
     const c = p.connect('akfps-' + code, { reliable: true }); NET.conn = c; wire(c);
@@ -1554,13 +1586,20 @@ function joinRoom() {
 function onNet(m) {
   if (!m || typeof m !== 'object') return;
   switch (m.t) {
-    case 'hello': if (G.host && G.mode === 'menu') { G.oppLo = sanitizeLo(m.lo); send({ t: 'start', lo }); startMatch('online', true); } break;
-    case 'start': if (G.mode === 'menu') { G.oppLo = sanitizeLo(m.lo); startMatch('online', false); } break;
+    case 'hello':
+      if (G.host && G.mode === 'menu') { G.oppLo = sanitizeLo(m.lo); send({ t: 'start', lo }); startMatch('online', true); }
+      else if (G.host && G.mode === 'online' && G.netWait > 0) { G.oppLo = sanitizeLo(m.lo); send({ t: 'start', lo, back: 1 }); broadcastRS(); netBack(); }
+      break;
+    case 'start':
+      if (G.mode === 'menu') { G.oppLo = sanitizeLo(m.lo); startMatch('online', false); }
+      else if (!G.host && G.mode === 'online' && G.netWait > 0) { clearTimeout(retryT); netBack(); }
+      break;
     case 's': if (Array.isArray(m.p)) {
       opp.tPos.fromArray(m.p); opp.vel.fromArray(m.v || [0, 0, 0]); opp.yaw = +m.y || 0; opp.pitch = +m.x || 0; opp.crouch = !!m.c;
       if (WEAP[m.w]) opp.w = m.w; opp.last = now();
       opp.sk = clamp(Math.floor(+m.sk || 0), 0, SKINS.length - 1); opp.au = clamp(Math.floor(+m.au || 0), 0, AURAS.length - 1);
       if (opp.tPos.distanceTo(opp.pos) > 6) opp.pos.copy(opp.tPos);
+      if (G.host && G.netWait > 0) netBack();
     } break;
     case 'fx': onFx(m); break;
     case 'hit': if (G.host) applyDamage(m.tg === 0 ? 0 : 1, +m.d || 0, 1, { w: m.w, part: m.part, back: !!m.back, imp: Array.isArray(m.imp) ? m.imp.map(Number) : null }); break;
@@ -1691,7 +1730,7 @@ if (matchMedia && matchMedia('(pointer: coarse)').matches && !matchMedia('(point
 function startMatch(mode, host) {
   setMap(mode === 'range' ? 'range' : 'arena');
   $('skins').classList.add('hide'); $('keysOv').classList.add('hide'); closeSet();
-  G.mode = mode; G.host = host; G.idx = host ? 0 : 1;
+  G.mode = mode; G.host = host; G.idx = host ? 0 : 1; G.netWait = 0; MS.shots = MS.hits = MS.heads = MS.dmg = 0;
   G.score = [0, 0]; G.round = 0; G.hp = [MAX_HP, MAX_HP]; G.phase = 'wait'; G.t = 0; lastPh = '';
   opp.mesh.visible = mode !== 'range'; opp.mesh.userData.mats[0].color.set(0xff5a5a); opp.sk = 0; opp.au = 0;
   opp.w = mode === 'practice' ? 'ar' : G.oppLo[0];
@@ -1710,7 +1749,7 @@ function startMatch(mode, host) {
   else if (host) startRound();
 }
 function quitToMenu(msg) {
-  closeNet(); G.mode = 'menu'; G.phase = 'wait'; drillStop(); setMap('arena'); saveMst(); buildLoadout();
+  clearTimeout(retryT); G.netWait = 0; closeNet(); G.mode = 'menu'; G.phase = 'wait'; drillStop(); setMap('arena'); saveMst(); buildLoadout();
   opp.mesh.visible = false;
   for (const n of NADES) scene.remove(n.m); NADES.length = 0; for (const s of SMOKES) scene.remove(s.g); SMOKES.length = 0;
   $('hud').classList.add('hide'); $('pause').classList.add('hide'); $('over').classList.add('hide'); $('lobby').classList.add('hide');
@@ -1726,6 +1765,12 @@ function frame() {
   requestAnimationFrame(frame);
   const t = now(); let dt = Math.min(0.05, t - last); last = t;
   if (G.mode !== 'menu') {
+    if (G.mode === 'online' && !(G.netWait > 0) && G.phase !== 'over' && now() - opp.last > 10) netLost(); // 10초 동안 소식이 없으면 끊긴 걸로 봐요
+    if (G.netWait > 0) {
+      G.netWait -= dt;
+      $('banner').innerHTML = ''; $('banner').append(G.host ? '상대 연결 끊김' : '다시 연결하는 중'); { const sm = document.createElement('small'); sm.textContent = `같은 방 코드 ${NET.code} · ${Math.ceil(G.netWait)}초`; $('banner').append(sm); } bannerT = 0.2;
+      if (G.netWait <= 0) { G.netWait = 0; quitToMenu('상대와 연결이 끊겼어요.'); }
+    }
     if (G.host) hostTick(dt);
     else if (G.phase !== 'wait' && G.phase !== 'over') G.t -= dt; // 화면용 (호스트가 계속 보정)
     const steps = Math.ceil(dt / (1 / 120)); const sdt = dt / steps;
@@ -1741,9 +1786,9 @@ function frame() {
     if (G.mode === 'online') sendState(dt);
     updateOpp(dt);
     camera.position.set(me.pos.x, me.pos.y + me.eyeH, me.pos.z);
-    camera.rotation.set(me.pitch + me.kick * 0.01, me.yaw, me.roll);
+    camera.rotation.set(me.pitch + me.kick * 0.01 * G.shake, me.yaw, me.roll * G.shake);
     const hs = Math.hypot(me.vel.x, me.vel.z);
-    const fovT = me.scoped ? 30 : G.fov + clamp((hs - 9) * 1.2, 0, 8);
+    const fovT = me.scoped ? 30 : G.fov + clamp((hs - 9) * 1.2, 0, 8) * G.shake;
     if (Math.abs(camera.fov - fovT) > 0.05) { camera.fov += (fovT - camera.fov) * Math.min(1, dt * (me.scoped ? 20 : 8)); camera.updateProjectionMatrix(); }
     updateVM(dt); updateHud(dt);
     animSkin(VMODELS[me.slam ? 'hammer' : curW()], t);
@@ -1760,7 +1805,7 @@ function frame() {
 buildLoadout();
 addEventListener('pagehide', () => { if (mstDirty) saveMst(); });
 requestAnimationFrame(frame);
-window.NFPS = { G, me, opp, K, pressed, WEAP, BOXES, lo, RT, STW, curST, REC, DR, POP, MST, mst, addXp, openSkins, closeSkins, setMap, hitTarget, drillStart, SKINS, startMatch, quitToMenu, claimHit, onNet, setMouse: v => { mouseL = v; if (v) me.fired = false; }, setMouseR: v => { mouseR = v; }, switchSlot, throwNade, wallNormal };
+window.NFPS = { MS, NET, netLost, G, me, opp, K, pressed, WEAP, BOXES, lo, RT, STW, curST, REC, DR, POP, MST, mst, addXp, openSkins, closeSkins, setMap, hitTarget, drillStart, SKINS, startMatch, quitToMenu, claimHit, onNet, setMouse: v => { mouseL = v; if (v) me.fired = false; }, setMouseR: v => { mouseR = v; }, switchSlot, throwNade, wallNormal };
 }
 
 </script>
