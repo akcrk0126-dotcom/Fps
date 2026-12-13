@@ -322,6 +322,7 @@ button.ghost:hover{color:var(--ink);background:none;border-color:transparent}
     <div class="srow" data-tab="ctl"><label for="scopeIn">조준경 감도</label><input id="scopeIn" type="range" min="0.3" max="1.5" step="0.05" value="0.8"><span id="scopeV">0.80</span></div>
     <div class="srow" data-tab="scr"><label for="fovIn">시야각</label><input id="fovIn" type="range" min="70" max="110" step="1" value="90"><span id="fovV">90</span></div>
     <div class="srow" data-tab="snd"><label for="volIn">소리</label><input id="volIn" type="range" min="0" max="100" step="1" value="100"><span id="volV">100</span></div>
+    <div class="srow" data-tab="snd"><label for="gunIn">총소리</label><input id="gunIn" type="range" min="0" max="150" step="5" value="100"><span id="gunV">100</span></div>
     <div class="srow" data-tab="snd"><label for="stepIn">발소리</label><input id="stepIn" type="range" min="0" max="150" step="5" value="100"><span id="stepV">100</span></div>
     <div class="srow" data-tab="scr"><label for="briIn">밝기</label><input id="briIn" type="range" min="70" max="150" step="5" value="100"><span id="briV">100</span></div>
     <div class="srow" data-tab="scr"><label>상대 색</label><div class="seg s3" id="opcSeg"><button data-c="red">빨강</button><button data-c="yellow">노랑</button><button data-c="purple">보라</button></div><span></span></div>
@@ -335,6 +336,7 @@ button.ghost:hover{color:var(--ink);background:none;border-color:transparent}
     <div class="srow" data-tab="ctl"><label>헤드 연습</label><div class="seg" id="hoSeg"><button data-h="1">켜기</button><button data-h="0">끄기</button></div><span></span></div>
     <div class="srow" data-tab="scr"><label for="cszIn">조준점 크기</label><input id="cszIn" type="range" min="50" max="200" step="10" value="100"><span id="cszV">100</span></div>
     <div class="srow" data-tab="scr"><label>피해 숫자</label><div class="seg" id="dnSeg"><button data-n="1">켜기</button><button data-n="0">끄기</button></div><span></span></div>
+    <div class="srow" data-tab="ctl"><label>무한 탄약</label><div class="seg" id="iaSeg"><button data-a="1">켜기</button><button data-a="0">끄기</button></div><span></span></div>
     <div class="lbl" data-tab="scr">조준점</div>
     <div class="cgrid" id="crossGrid" data-tab="scr"></div>
     <div id="shareRow"><input id="shareIn" placeholder="설정 코드" aria-label="설정 코드" spellcheck="false"><button class="ghost" id="bShareCopy">코드 복사</button><button class="ghost" id="bShareLoad">코드 넣기</button></div>
@@ -936,6 +938,12 @@ function floorLabel(txt, x, z, s = 2.4, col) {
 }
 
 let SPAWN = MAPS.arena.spawn, curMap = '';
+const MENU_V = { c: [0, 0], r: 30, h: 14 };
+function menuMap() {
+  const k = MATCH_MAPS.includes(G.mapPick) ? G.mapPick : 'arena'; setMap(k);
+  let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const b of MAPS[k].boxes) { x0 = Math.min(x0, b.min[0]); x1 = Math.max(x1, b.max[0]); z0 = Math.min(z0, b.min[2]); z1 = Math.max(z1, b.max[2]); }
+  if (x1 > x0) { MENU_V.c = [(x0 + x1) / 2, (z0 + z1) / 2]; MENU_V.r = Math.min(60, Math.max(22, Math.max(x1 - x0, z1 - z0) * 0.55)); MENU_V.h = MENU_V.r * 0.45; }
+}
 function setMap(n) {
   if (curMap === n) return; curMap = n;
   BOXES.length = 0; for (const b of MAPS[n].boxes) BOXES.push(b);
@@ -1075,7 +1083,7 @@ function panTo(pos) {
 }
 function sfx(k, pos, vol = 1) {
   if (!AC || !SFX[k]) return;
-  let v = vol; if (pos) { const d = pos.distanceTo(me.pos); v *= 1 / (1 + d / 9); OUT = panTo(pos); }
+  let v = vol * (WEAP[k] && WEAP[k].type === 'gun' ? (G.gunVol ?? 1) : 1); if (pos) { const d = pos.distanceTo(me.pos); v *= 1 / (1 + d / 9); OUT = panTo(pos); }
   try { SFX[k](v); } finally { OUT = null; }
 }
 
@@ -1687,7 +1695,7 @@ function resetSettings() {
   const sl = (id, v) => { $(id).value = v; $(id).dispatchEvent(new Event('input')); };
   const sg = (id, sel) => { const b = $(id).querySelector(sel); if (b) b.click(); };
   sg('devSeg', '[data-d="pad"]'); sl('sens', 1.8); sg('devSeg', '[data-d="mouse"]'); sl('sens', 1);
-  sl('scopeIn', 0.8); sl('fovIn', 90); sl('volIn', 100); sl('stepIn', 100); sl('briIn', 100); sl('shakeIn', 100); sl('cszIn', 100);
+  sl('scopeIn', 0.8); sl('fovIn', 90); sl('volIn', 100); sl('stepIn', 100); sl('briIn', 100); sl('shakeIn', 100); sl('cszIn', 100); sl('gunIn', 100); sg('iaSeg', '[data-a="0"]');
   sg('opcSeg', '[data-c="red"]'); sg('kcSeg', '[data-k="1"]'); sg('gfxSeg', '[data-q="mid"]'); sg('fpsSeg', '[data-f="0"]');
   sg('ccSeg', '[data-c="0"]'); sg('ksSeg', '[data-s="0"]'); sg('hoSeg', '[data-h="0"]'); sg('dnSeg', '[data-n="1"]'); sg('tsSeg', '[data-s="1"]');
   const c0 = $('crossGrid').querySelector('[data-i="0"]'); if (c0) c0.click();
@@ -1734,6 +1742,15 @@ for (const b of $('ccSeg').children) b.onclick = () => { G.crossC = +b.dataset.c
 ccUi();
 // 사격장 움직이는 표적 속도
 const TSPD = [0.6, 1, 1.4];
+G.gunVol = numOr(load('nfps_gunv', 1), 1, 0, 1.5);
+function gunUi() { $('gunIn').value = Math.round(G.gunVol * 100); $('gunV').textContent = Math.round(G.gunVol * 100); }
+$('gunIn').oninput = e => { G.gunVol = +e.target.value / 100; save('nfps_gunv', G.gunVol); gunUi(); };
+gunUi();
+// 사격장 무한 탄약 (사격장에서만)
+G.infAmmo = load('nfps_ia', 0) ? 1 : 0;
+function iaUi() { for (const b of $('iaSeg').children) b.classList.toggle('on', +b.dataset.a === G.infAmmo); }
+for (const b of $('iaSeg').children) b.onclick = () => { G.infAmmo = +b.dataset.a; save('nfps_ia', G.infAmmo); iaUi(); };
+iaUi();
 G.dmgNum = load('nfps_dn', 1) ? 1 : 0;
 function dnUi() { for (const b of $('dnSeg').children) b.classList.toggle('on', +b.dataset.n === G.dmgNum); }
 for (const b of $('dnSeg').children) b.onclick = () => { G.dmgNum = +b.dataset.n; save('nfps_dn', G.dmgNum); dnUi(); if (!G.dmgNum) dmgT = 0; };
@@ -2109,7 +2126,7 @@ function addHole(p) {
 function stepHoles(dt) { for (const h of HOLES) if (h.t > 0) { h.t -= dt; h.m.material.opacity = 0.85 * Math.min(1, h.t / 1.5); if (h.t <= 0) h.m.visible = false; } }
 function clearHoles() { for (const h of HOLES) { h.t = 0; h.m.visible = false; } }
 function fireGun(w, k) {
-  me.cd = w.rate; me.ammo[k]--; me.kick = 1;
+  me.cd = w.rate; if (!(G.mode === 'range' && G.infAmmo)) me.ammo[k]--; me.kick = 1;
   const o = eye(); const dir = fwdVec(me.yaw, me.pitch);
   const spread = w.scope && me.scoped ? w.scopeSpread : w.spread;
   const n = w.pellets || 1; let total = 0, head = false; const ends = []; const per = new Map();
@@ -2776,7 +2793,8 @@ function mapPrev() {
   }
   MAPS[k].spawn.forEach((sp, i) => { const q = P(sp.p[0], sp.p[2]); x.fillStyle = i ? '#ff5a5a' : '#4aa8ff'; x.beginPath(); x.arc(q[0], q[1], 5, 0, 7); x.fill(); x.strokeStyle = '#000'; x.lineWidth = 1.5; x.stroke(); });
 }
-$('mapPick').addEventListener('change', () => { G.mapPick = $('mapPick').value; save('nfps_map', G.mapPick); mapPrev(); });
+$('mapPick').addEventListener('change', () => { G.mapPick = $('mapPick').value; save('nfps_map', G.mapPick); mapPrev(); if (G.mode === 'menu') menuMap(); });
+if (G.mode === 'menu') menuMap();
 if (!BOT_LV[G.botPick] && G.botPick !== 'off') G.botPick = 'normal';
 $('botPick').value = G.botPick;
 $('botPick').addEventListener('change', () => { G.botPick = $('botPick').value; save('nfps_bot', G.botPick); botRecUi(); botWUi(); });
@@ -3033,7 +3051,7 @@ function startMatch(mode, host, map) {
   else if (host) startRound();
 }
 function quitToMenu(msg) {
-  clearTimeout(retryT); G.netWait = 0; G.ping = 0; closeNet(); G.mode = 'menu'; G.phase = 'wait'; drillStop(); setMap('arena'); saveMst(); endTrial(); buildLoadout();
+  clearTimeout(retryT); G.netWait = 0; G.ping = 0; closeNet(); G.mode = 'menu'; G.phase = 'wait'; drillStop(); menuMap(); saveMst(); endTrial(); buildLoadout();
   opp.mesh.visible = false; meMesh.visible = false; G.kcHid = false; $('kcTag').classList.add('hide');
   for (const n of NADES) scene.remove(n.m); NADES.length = 0; for (const s of SMOKES) scene.remove(s.g); SMOKES.length = 0;
   $('hud').classList.add('hide'); $('pause').classList.add('hide'); $('over').classList.add('hide'); $('lobby').classList.add('hide');
@@ -3092,7 +3110,7 @@ function frame() {
     animSkin(VMODELS[me.slam ? 'hammer' : curW()], t);
   } else {
     menuSpin += dt * 0.05;
-    camera.position.set(Math.sin(menuSpin) * 30, 14, Math.cos(menuSpin) * 30); camera.lookAt(0, 0, 0);
+    camera.position.set(MENU_V.c[0] + Math.sin(menuSpin) * MENU_V.r, MENU_V.h, MENU_V.c[1] + Math.cos(menuSpin) * MENU_V.r); camera.lookAt(MENU_V.c[0], 0, MENU_V.c[1]);
   }
   stepFx(dt);
   mstSaveT -= dt; if (mstDirty && mstSaveT <= 0) { mstSaveT = 1; saveMst(); }
@@ -3103,7 +3121,7 @@ function frame() {
 buildLoadout();
 addEventListener('pagehide', () => { if (mstDirty) saveMst(); });
 requestAnimationFrame(frame);
-window.NFPS = { cdn: () => CDN, shareCode, loadShare, setTab, BEST, killSnd, MS_: MS, boardStep, TSPD, CROSS_COL, FX, SMOKES, burst, smokeCloud, HOLES, BST, addHole, resetSettings, RM, isWeekend, qReward, HIST, hemi, sun, LH, LOW_HP, QC, qcToggle, qcSend, oppName, nameTag, winFx, OPC, KB, KB_DEF, vcode, kbSet, mapPrev, renderer, FPSC, meMesh, panTo, rerollQuest, tryWeapon, endTrial, oppSteps, BOT, BOT_LV, ST, statsUi, curSens, botThink, botGrid, PEND, showPend, eco: () => ECO, MAPS, MATCH_MAPS, questAdd, openShop, closeShop, pickMap, VMODELS, prevDrag, MS, NET, netLost, G, me, opp, K, pressed, WEAP, BOXES, lo, RT, STW, curST, REC, DR, POP, MST, mst, addXp, openSkins, closeSkins, setMap, hitTarget, drillStart, SKINS, startMatch, quitToMenu, claimHit, onNet, setMouse: v => { mouseL = v; if (v) me.fired = false; }, setMouseR: v => { mouseR = v; }, switchSlot, throwNade, wallNormal };
+window.NFPS = { MENU_V, menuMap, cdn: () => CDN, shareCode, loadShare, setTab, BEST, killSnd, MS_: MS, boardStep, TSPD, CROSS_COL, FX, SMOKES, burst, smokeCloud, HOLES, BST, addHole, resetSettings, RM, isWeekend, qReward, HIST, hemi, sun, LH, LOW_HP, QC, qcToggle, qcSend, oppName, nameTag, winFx, OPC, KB, KB_DEF, vcode, kbSet, mapPrev, renderer, FPSC, meMesh, panTo, rerollQuest, tryWeapon, endTrial, oppSteps, BOT, BOT_LV, ST, statsUi, curSens, botThink, botGrid, PEND, showPend, eco: () => ECO, MAPS, MATCH_MAPS, questAdd, openShop, closeShop, pickMap, VMODELS, prevDrag, MS, NET, netLost, G, me, opp, K, pressed, WEAP, BOXES, lo, RT, STW, curST, REC, DR, POP, MST, mst, addXp, openSkins, closeSkins, setMap, hitTarget, drillStart, SKINS, startMatch, quitToMenu, claimHit, onNet, setMouse: v => { mouseL = v; if (v) me.fired = false; }, setMouseR: v => { mouseR = v; }, switchSlot, throwNade, wallNormal };
 }
 
 </script>
