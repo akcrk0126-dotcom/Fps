@@ -46,7 +46,7 @@ h1{font-size:clamp(26px,4vw,36px);line-height:1.05;margin:0 0 10px;font-weight:9
 @media(max-width:760px){.mgrid{grid-template-columns:1fr}}
 .col{display:flex;flex-direction:column;gap:10px}
 button.big{min-height:54px;font-size:17px;font-weight:800;text-align:left;padding:12px 18px}
-.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}.join{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}.icons{display:flex;gap:8px;justify-content:center}.icons button{width:44px;height:44px;padding:0;display:grid;place-items:center;color:var(--dim)}.icons button:hover{color:var(--ink)}.join{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
 .join button{font-weight:800}
 .slots{display:flex;flex-direction:column;gap:14px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
@@ -272,7 +272,7 @@ button.ghost:hover{color:var(--ink);background:none;border-color:transparent}
         <div><div class="lbl">연습 상대</div><select id="botPick" aria-label="연습 상대"><option value="off">허수아비</option><option value="easy">봇 쉬움</option><option value="normal">봇 보통</option><option value="hard">봇 어려움</option><option value="insane">봇 매우 어려움</option></select><select id="botWPick" aria-label="봇 무기"><option value="rnd">봇 무기 무작위</option><option value="ar">돌격소총</option><option value="smg">기관단총</option><option value="sg">샷건</option><option value="sr">저격총</option></select><select id="pracWin" aria-label="연습 판 길이"><option value="5">연습 5선승</option><option value="3">연습 3선승</option></select><div id="botRec"></div></div>
         <div class="slots" id="loadout"></div>
         <div><div class="mtabs" id="mTabs"><button data-m="q">오늘의 퀘스트<span class="evt hide" id="evtTag">주말 2배</span></button><button data-m="s">전적</button></div><div class="qlist" id="quests" data-m="q"></div><div class="strow" id="stRow" data-m="s"></div></div>
-        <div class="row"><button class="ghost" id="bSet">설정</button><button class="ghost" id="bKeys">조작키</button><button class="ghost" id="bHist">최근 기록</button></div>
+        <div class="icons"><button class="ghost" id="bSet" title="설정" aria-label="설정"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button><button class="ghost" id="bKeys" title="조작키" aria-label="조작키"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg></button><button class="ghost" id="bHist" title="최근 기록" aria-label="최근 기록"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></button></div>
         <p id="frameNote" class="note hide">이 미리보기에선 온라인이 막혀 있어요. 웹사이트 주소로 열어 주세요.</p>
         <p id="touchNote" class="note hide">아직 PC 전용이에요.</p>
       </div>
