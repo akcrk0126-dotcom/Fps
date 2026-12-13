@@ -216,7 +216,7 @@ button.ghost:hover{color:var(--ink);background:none;border-color:transparent}
 #slotsHud{display:flex;gap:4px;justify-content:flex-end;margin-top:6px}
 #slotsHud span{width:24px;height:24px;display:grid;place-items:center;border-radius:6px;font-size:12px;font-weight:800;background:rgba(8,12,20,.5);color:var(--dim)}
 #slotsHud span.on{background:var(--acc);color:#151100}
-#banner{position:absolute;left:50%;top:32%;transform:translate(-50%,-50%);text-align:center;font-size:clamp(28px,5vw,46px);white-space:nowrap}
+#banner .oplo{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:10px;color:var(--op)}#banner .oplo small{display:inline;font-size:13px;margin:0;color:var(--op)}#banner .oplo .wic svg{width:48px;height:16px;fill:currentColor}#banner{position:absolute;left:50%;top:32%;transform:translate(-50%,-50%);text-align:center;font-size:clamp(28px,5vw,46px);white-space:nowrap}
 #banner small{display:block;font-size:16px;color:var(--dim)}
 #slowTip{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;font-weight:700;color:#e8b84a;background:rgba(232,184,74,.08);border:1px solid rgba(232,184,74,.3);border-radius:12px;padding:6px 6px 6px 12px;margin:0 0 12px}#slowTip button{min-height:36px;font-size:13px}#pauseInfo{font-size:13px;color:var(--dim);margin:-4px 0 12px;font-variant-numeric:tabular-nums}
 #shareRow{display:grid;grid-template-columns:1fr auto auto;gap:6px;margin-top:10px}#shareIn{min-width:0;padding:6px 8px;font:inherit;font-size:12px;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:8px;color:var(--ink)}
@@ -2560,6 +2560,8 @@ function hitMark(head, dmg) {
   if (G.dmgNum) { $('dmgnum').textContent = '-' + dmg; $('dmgnum').style.color = head ? '#ff6060' : '#ffffff'; dmgT = 0.7; }
   sfx(head ? 'head' : 'hit');
 }
+// 첫 라운드 시작 전: 상대 무기 조합 4개
+function oppLoBanner() { const d = document.createElement('div'); d.className = 'oplo'; const t = document.createElement('small'); t.textContent = oppName(); d.append(t, ...sanitizeLo(G.oppLo).map(w => wIcon(w))); $('banner').append(d); }
 function showBanner(main, small, dur) { $('banner').innerHTML = ''; $('banner').append(main); if (small) { const s = document.createElement('small'); s.textContent = small; $('banner').append(s); } bannerT = dur; }
 function buildSlotsHud() {
   $('slotsHud').innerHTML = lo.map((w, i) => `<span data-i="${i}" title="${WEAP[w].name}">${i + 1}</span>`).join('');
@@ -2629,7 +2631,7 @@ function updateHud(dt) {
     if (G.phase === 'over') showOver();
     lastPh = G.phase;
   }
-  if (G.phase === 'pre') { showBanner('라운드 ' + G.round, Math.ceil(G.t) + '', 0.2); const n = Math.ceil(G.t); if (n !== CDN && n >= 1 && n <= 3) { CDN = n; try { tn(660, 0.09, 0.22, 'sine'); } catch (e) {} } }
+  if (G.phase === 'pre') { showBanner('라운드 ' + G.round, Math.ceil(G.t) + '', 0.2); if (G.mode === 'online' && G.round === 1) oppLoBanner(); const n = Math.ceil(G.t); if (n !== CDN && n >= 1 && n <= 3) { CDN = n; try { tn(660, 0.09, 0.22, 'sine'); } catch (e) {} } }
   else if (CDN) { if (G.phase === 'live' && CDN === 1) { try { tn(1320, 0.2, 0.28, 'sine'); } catch (e) {} } CDN = 0; }
   bannerT -= dt; $('banner').style.opacity = bannerT > 0 ? Math.min(1, bannerT * 4) : 0;
   // 연장전 위치 표시
@@ -3345,7 +3347,7 @@ function frame() {
 buildLoadout();
 addEventListener('pagehide', () => { if (mstDirty) saveMst(); });
 requestAnimationFrame(frame);
-window.NFPS = { inspect, INSP_T, LOS: () => LOS, loPick, netTest, SLOW, slowStep, slowUi, achOk, AA_ON, mergeBoxes, matCache, ACH, ACHV, achCheck, introUi, coinUi, revealSkip: () => revealNow && revealNow(), qLeftTxt, qLeftUi, buildQuests, RM_N, killFeed, WICON, skTabSet, shopTab, mTab, onKill, nextMapK, CH, CHB, chStart, chEnd, MENU_V, menuMap, cdn: () => CDN, shareCode, loadShare, setTab, BEST, killSnd, MS_: MS, boardStep, TSPD, CROSS_COL, FX, SMOKES, burst, smokeCloud, HOLES, BST, addHole, resetSettings, RM, isWeekend, qReward, HIST, hemi, sun, LH, LOW_HP, QC, qcToggle, qcSend, oppName, nameTag, winFx, OPC, KB, KB_DEF, vcode, kbSet, mapPrev, renderer, FPSC, meMesh, panTo, rerollQuest, tryWeapon, endTrial, oppSteps, BOT, BOT_LV, ST, statsUi, curSens, botThink, botGrid, PEND, showPend, eco: () => ECO, MAPS, MATCH_MAPS, questAdd, openShop, closeShop, pickMap, VMODELS, prevDrag, MS, NET, netLost, G, me, opp, K, pressed, WEAP, BOXES, lo, RT, STW, curST, REC, DR, POP, MST, mst, addXp, openSkins, closeSkins, setMap, hitTarget, drillStart, SKINS, startMatch, quitToMenu, claimHit, onNet, setMouse: v => { mouseL = v; if (v) me.fired = false; }, setMouseR: v => { mouseR = v; }, switchSlot, throwNade, wallNormal };
+window.NFPS = { oppLoBanner, inspect, INSP_T, LOS: () => LOS, loPick, netTest, SLOW, slowStep, slowUi, achOk, AA_ON, mergeBoxes, matCache, ACH, ACHV, achCheck, introUi, coinUi, revealSkip: () => revealNow && revealNow(), qLeftTxt, qLeftUi, buildQuests, RM_N, killFeed, WICON, skTabSet, shopTab, mTab, onKill, nextMapK, CH, CHB, chStart, chEnd, MENU_V, menuMap, cdn: () => CDN, shareCode, loadShare, setTab, BEST, killSnd, MS_: MS, boardStep, TSPD, CROSS_COL, FX, SMOKES, burst, smokeCloud, HOLES, BST, addHole, resetSettings, RM, isWeekend, qReward, HIST, hemi, sun, LH, LOW_HP, QC, qcToggle, qcSend, oppName, nameTag, winFx, OPC, KB, KB_DEF, vcode, kbSet, mapPrev, renderer, FPSC, meMesh, panTo, rerollQuest, tryWeapon, endTrial, oppSteps, BOT, BOT_LV, ST, statsUi, curSens, botThink, botGrid, PEND, showPend, eco: () => ECO, MAPS, MATCH_MAPS, questAdd, openShop, closeShop, pickMap, VMODELS, prevDrag, MS, NET, netLost, G, me, opp, K, pressed, WEAP, BOXES, lo, RT, STW, curST, REC, DR, POP, MST, mst, addXp, openSkins, closeSkins, setMap, hitTarget, drillStart, SKINS, startMatch, quitToMenu, claimHit, onNet, setMouse: v => { mouseL = v; if (v) me.fired = false; }, setMouseR: v => { mouseR = v; }, switchSlot, throwNade, wallNormal };
 }
 
 </script>
