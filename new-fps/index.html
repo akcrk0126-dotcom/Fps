@@ -413,6 +413,7 @@ button.ghost:hover{color:var(--ink);background:none;border-color:transparent}
     <div class="coin" id="overCoin"></div>
     <div class="row" style="justify-content:center"><button class="pri" id="bAgain">한 판 더</button><button id="bHarder" class="hide">한 단계 어렵게</button><button id="bNextMap" class="hide">다음 맵</button><button id="bMenu">메뉴로</button></div>
     <div class="note" id="againNote"></div>
+    <div class="row" style="justify-content:center;margin-top:6px"><button class="ghost" id="bCopyRes">결과 복사</button></div><div class="note" id="copyNote"></div>
     <div class="qcrow" id="qcOver"></div>
   </div>
 </div>
@@ -1691,6 +1692,7 @@ function loadShare(code) {
   sg('crossGrid', `[data-i="${c(a[5] | 0, 0, 3)}"]`); sg('ccSeg', `[data-c="${c(a[6] | 0, 0, 3)}"]`); sg('opcSeg', `[data-c="${['red', 'yellow', 'purple'][c(a[8] | 0, 0, 2)]}"]`);
   return true;
 }
+$('bCopyRes').onclick = () => { const t = G.resText || ''; let ok = false; try { if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(t).catch(() => {}); ok = true; } } catch (e) {} $('copyNote').textContent = ok ? '결과를 복사했어요' : t; };
 $('bShareCopy').onclick = () => { const code = shareCode(); $('shareIn').value = code; $('shareIn').select(); let ok = false; try { if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(code).catch(() => {}); ok = true; } } catch (e) {} $('setNote').textContent = ok ? '코드를 복사했어요' : '코드를 골라서 복사해 주세요'; };
 $('bShareLoad').onclick = () => { $('setNote').textContent = loadShare($('shareIn').value) ? '코드대로 설정을 바꿨어요' : '코드를 읽을 수 없어요'; };
 $('shareIn').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') $('bShareLoad').click(); });
@@ -2567,6 +2569,8 @@ function showOver() {
     HIST.unshift({ n: G.oppNick || '', a: G.score[my], b: G.score[oi()], w: won ? 1 : 0, m: G.map, t: Date.now() }); HIST.length = Math.min(HIST.length, 10); save('nfps_hist', HIST);
     ST.g++; if (won) ST.w++; ST.sh += MS.shots; ST.hi += MS.hits; ST.he += MS.heads; save('nfps_st', ST); statsUi(); }
   $('overCoin').textContent = G.mode === 'online' ? `+${MS.coin}` : '';
+  const topW0 = Object.keys(MS.kw).sort((a, b) => MS.kw[b] - MS.kw[a])[0];
+  G.resText = `새 FPS ${G.mode === 'practice' ? '연습 ' : ''}${won ? '승리' : '패배'} ${G.score[my]} : ${G.score[oi()]} · vs ${oppName()} · 맵 ${MAP_NAMES[G.map] || ''} · 명중률 ${pct(MS.hits, MS.shots)} · 헤드샷 ${pct(MS.heads, MS.hits)} · 킬 ${MS.k}` + (topW0 && WEAP[topW0] ? ` (${WEAP[topW0].name})` : ''); $('copyNote').textContent = '';
   const topW = Object.keys(MS.kw).sort((a, b) => MS.kw[b] - MS.kw[a])[0];
   $('overStats').innerHTML = [[pct(MS.hits, MS.shots), '명중률', G.bestNew], [pct(MS.heads, MS.hits), '헤드샷'], [Math.round(MS.dmg), '준 피해'], [topW && WEAP[topW] ? WEAP[topW].name : '–', topW ? `킬 ${MS.kw[topW]} · 최다 무기` : '최다 킬 무기', 0, 1]].map(([v, l, nb, wn]) => `<div><b${wn ? ' class="wn"' : ''}>${v}</b><small>${l}</small>${nb ? '<em>최고 기록</em>' : ''}</div>`).join('');
   const WHY = { kill: '처치', hp: '시간 종료 · 체력', ot: '연장전 · 체력', rand: '무작위' };
