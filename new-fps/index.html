@@ -48,7 +48,7 @@ h1{font-size:clamp(26px,4vw,36px);line-height:1.05;margin:0 0 10px;font-weight:9
 button.big{min-height:54px;font-size:17px;font-weight:800;text-align:left;padding:12px 18px}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}.icons{display:flex;gap:8px;justify-content:center}.icons button{width:44px;height:44px;padding:0;display:grid;place-items:center;color:var(--dim)}.icons button:hover{color:var(--ink)}button.ico{width:44px;padding:0;display:inline-grid;place-items:center;color:var(--dim)}button.ico:hover{color:var(--ink)}.join{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
 .join button{font-weight:800}
-.slots{display:flex;flex-direction:column;gap:8px}
+.lohead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:-2px}.lohead .lbl{margin:0}.lohead .seg{width:132px}.lohead .seg button{min-height:32px;padding:4px 0}.slots{display:flex;flex-direction:column;gap:8px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{min-height:40px;padding:6px 14px;border-radius:999px;font-size:14px;font-weight:600}
 .chip.on{background:var(--acc);border-color:var(--acc);color:#151100;font-weight:800}
@@ -269,6 +269,7 @@ button.ghost:hover{color:var(--ink);background:none;border-color:transparent}
         <div><input type="text" id="nickIn" maxlength="10" placeholder="닉네임" aria-label="닉네임" autocomplete="off"></div>
         <div><select id="mapPick" aria-label="맵"></select><canvas id="mapPrev" width="320" height="168"></canvas></div>
         <div id="pracBox"><button class="fold" id="pracFold" aria-expanded="false"><span id="pracSum">연습 상대</span><span class="car">▾</span></button><div class="pbody"><select id="botPick" aria-label="연습 상대"><option value="off">허수아비</option><option value="easy">봇 쉬움</option><option value="normal">봇 보통</option><option value="hard">봇 어려움</option><option value="insane">봇 매우 어려움</option></select><select id="botWPick" aria-label="봇 무기"><option value="rnd">봇 무기 무작위</option><option value="ar">돌격소총</option><option value="smg">기관단총</option><option value="sg">샷건</option><option value="sr">저격총</option></select><select id="pracWin" aria-label="연습 판 길이"><option value="5">연습 5선승</option><option value="3">연습 3선승</option></select></div><div id="botRec"></div></div>
+        <div class="lohead"><span class="lbl">무기 조합</span><div class="seg s3" id="loSeg"><button data-p="0">1</button><button data-p="1">2</button><button data-p="2">3</button></div></div>
         <div class="slots" id="loadout"></div>
         <div><div class="mtabs" id="mTabs"><button data-m="q">오늘의 퀘스트<span class="evt hide" id="evtTag">주말 2배</span></button><button data-m="s">전적</button></div><div class="qlist" id="quests" data-m="q"></div><div class="strow" id="stRow" data-m="s"></div></div>
         <div class="icons"><button class="ghost" id="bSet" title="설정" aria-label="설정"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button><button class="ghost" id="bKeys" title="조작키" aria-label="조작키"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg></button><button class="ghost" id="bHist" title="최근 기록" aria-label="최근 기록"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></button><button class="ghost" id="bNetTest" title="연결 테스트" aria-label="연결 테스트"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8.5a15 15 0 0 1 20 0M5 12a10 10 0 0 1 14 0M8.5 15.5a5 5 0 0 1 7 0M12 19h.01"/></svg></button></div>
@@ -585,6 +586,12 @@ function statsUi() {
 }
 const owns = w => ECO.own.includes(w);
 lo = lo.map((w, i) => owns(w) ? w : DEFAULT_LO[i]);
+// 무기 조합 3개: 지금 고른 조합(LP)을 바꾸면 그 칸에 저장
+const loFix = l => sanitizeLo(l).map((w, i) => owns(w) ? w : DEFAULT_LO[i]);
+let LP = load('nfps_lp', 0); if (![0, 1, 2].includes(LP)) LP = 0;
+let LOS = load('nfps_los', null); LOS = [0, 1, 2].map(i => loFix(Array.isArray(LOS) && LOS[i] ? LOS[i] : i === LP ? lo : DEFAULT_LO));
+lo = LOS[LP].slice();
+function loPick(i) { if (![0, 1, 2].includes(i)) return; LOS[LP] = lo.slice(); LP = i; lo = loFix(LOS[i]); LOS[i] = lo.slice(); save('nfps_lp', LP); save('nfps_los', LOS); save('nfps_lo', lo); buildLoadout(); }
 const dayKey = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
 function rollQuests() {
   const day = dayKey(); if (ECO.day === day && ECO.q.length) return false;
@@ -1599,13 +1606,14 @@ function resetDummy() {
 // ================= 입력 =================
 const pressed = {};
 // 키 바꾸기: 실제 키 → 게임 안의 기본 키 이름으로 바꿔서 씀
-const KB_ACT = [['fwd', '앞', 'KeyW'], ['back', '뒤', 'KeyS'], ['left', '왼쪽', 'KeyA'], ['right', '오른쪽', 'KeyD'], ['run', '달리기', 'ShiftLeft'], ['jump', '점프 · 벽점프', 'Space'], ['crouch', '슬라이드 · 앉기', 'KeyC'], ['fire', '공격 (키)', 'KeyF'], ['reload', '재장전', 'KeyR'], ['nade', '투척', 'KeyG'], ['drill', '반응속도 훈련', 'KeyT'], ['chal', '30초 챌린지', 'KeyU'], ['chat', '빠른 채팅', 'KeyY'], ['swap', '전 무기', 'KeyQ']];
+const KB_ACT = [['fwd', '앞', 'KeyW'], ['back', '뒤', 'KeyS'], ['left', '왼쪽', 'KeyA'], ['right', '오른쪽', 'KeyD'], ['run', '달리기', 'ShiftLeft'], ['jump', '점프 · 벽점프', 'Space'], ['crouch', '슬라이드 · 앉기', 'KeyC'], ['fire', '공격 (키)', 'KeyF'], ['reload', '재장전', 'KeyR'], ['nade', '투척', 'KeyG'], ['drill', '반응속도 훈련', 'KeyT'], ['chal', '30초 챌린지', 'KeyU'], ['chat', '빠른 채팅', 'KeyY'], ['swap', '전 무기', 'KeyQ'], ['insp', '무기 구경', 'KeyI']];
 const KB_DEF = Object.fromEntries(KB_ACT.map(a => [a[0], a[2]]));
 const KB_FIX = new Set(['Escape', 'Tab', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'MetaLeft', 'MetaRight']);
 const KB = Object.assign({}, KB_DEF, (() => { const v = load('nfps_keys', {}); return v && typeof v === 'object' ? v : {}; })());
 for (const a in KB) if (!(a in KB_DEF) || typeof KB[a] !== 'string' || KB_FIX.has(KB[a])) KB[a] = KB_DEF[a];
 // 새로 생긴 '전 무기' 키가 예전에 바꿔 둔 키와 겹치면 빈 키로 옮김
 if (Object.keys(KB).some(a => a !== 'swap' && KB[a] === KB.swap)) KB.swap = ['KeyV', 'KeyX', 'KeyZ', 'KeyB', 'KeyH', 'KeyJ'].find(k => !Object.values(KB).includes(k)) || KB.swap;
+if (Object.keys(KB).some(a => a !== 'insp' && KB[a] === KB.insp)) KB.insp = ['KeyN', 'KeyM', 'KeyO', 'KeyP', 'KeyL', 'KeyK'].find(k => !Object.values(KB).includes(k)) || KB.insp;
 let KB_PHYS = {}, KB_DEFSET = new Set(Object.values(KB_DEF));
 function kbBuild() { KB_PHYS = {}; for (const a in KB) KB_PHYS[KB[a]] = KB_DEF[a]; }
 kbBuild();
@@ -1661,6 +1669,7 @@ addEventListener('keydown', e => {
   if (!K[c]) pressed[c] = true; K[c] = true;
   if (c === 'KeyY' && !e.repeat) qcToggle();
   if (c === 'KeyQ' && !e.repeat && !QC.open) switchSlot(me.lastSlot);
+  if (c === 'KeyI' && !e.repeat && !QC.open) inspect();
   if (c.startsWith('Digit')) { const n = +c.slice(5) - 1; if (n >= 0 && n < 4) { if (QC.open) { qcSend(n); pressed[c] = false; } else switchSlot(n); } }
 });
 addEventListener('keyup', e => { const c = vcode(e.code); K[c] = false; if (c === 'KeyF') mouseL = false; });
@@ -2666,6 +2675,9 @@ function showOver() {
 
 // ================= 뷰모델 갱신 =================
 let bob = 0;
+// 무기 구경: 들고 있는 무기를 돌려서 스킨을 보여 줌. 쏘거나 바꾸면 바로 멈춤
+const INSP_T = 2.2;
+function inspect() { if (!alive() || me.scoped || me.reload > 0 || me.swing > 0 || me.slam || me.pullT > 0) return false; me.insp = me.insp > 0 ? 0 : INSP_T; return me.insp > 0; }
 function updateVM(dt) {
   const k = me.slam ? 'hammer' : curW();
   for (const m in VMODELS) VMODELS[m].visible = m === k && alive() && !me.scoped && !G.hideVM;
@@ -2687,6 +2699,12 @@ function updateVM(dt) {
     case 'knuck': { const f = g.userData.fists; if (f) f[me.alt].position.z = -e * 0.3; break; }
   }
   if (me.slam) g.rotation.x = -1.2;
+  if (me.insp > 0) {
+    if (mouseL || me.reload > 0 || me.swing > 0 || me.scoped || me.swap > 0 || me.slam || me.pullT > 0 || !alive()) me.insp = 0;
+    else { me.insp = Math.max(0, me.insp - dt); const p = 1 - me.insp / INSP_T, a = Math.sin(Math.min(1, p * 1.15) * Math.PI), sp = Math.min(1, p * 1.15);
+      g.position.x -= a * 0.18; g.position.y += a * 0.06; g.position.z += a * 0.08;
+      g.rotation.y = -Math.sin(sp * Math.PI * 2) * 1.3 * a - a * 0.5; g.rotation.z = a * 0.35; g.rotation.x = Math.sin(sp * Math.PI) * 0.25; }
+  }
   if (k === 'knuck' && g.userData.fists && s <= 0) g.userData.fists.forEach(f => f.position.z = 0);
   if (me.pullT > 0) { // 칼 뽑기 연출: 깊게 박힌 뒤 비틀어 뽑기
     const p = 1 - me.pullT / 0.75;
@@ -2892,6 +2910,7 @@ function sendState(dt) {
 // ================= 메뉴 =================
 function lvTag(w) { const m = mst(w); return m.lv || m.pr ? `<small>${'★'.repeat(m.pr)}${m.lv >= MST_MAX ? 'MAX' : m.lv}</small>` : ''; }
 function buildLoadout() {
+  for (const b of $('loSeg').children) b.classList.toggle('on', +b.dataset.p === LP);
   $('loadout').innerHTML = SLOT_OPTS.map((opts, i) => `<div title="${i + 1} · ${SLOT_NAMES[i]}"><div class="chips" aria-label="${SLOT_NAMES[i]}">${opts.map(w => owns(w)
     ? `<button class="chip ${lo[i] === w ? 'on' : ''}" data-s="${i}" data-w="${w}">${wIconHtml(w)}${WEAP[w].name}${lvTag(w)}</button>`
     : `<button class="chip lock" data-s="${i}" data-w="${w}">${wIconHtml(w)}${WEAP[w].name}<small>${PRICE[w]}</small></button>`).join('')}</div></div>`).join('');
@@ -2900,8 +2919,9 @@ function buildLoadout() {
 $('loadout').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (!owns(b.dataset.w)) { openShop(b.dataset.w); return; }
-  lo[+b.dataset.s] = b.dataset.w; save('nfps_lo', lo); buildLoadout();
+  lo[+b.dataset.s] = b.dataset.w; LOS[LP] = lo.slice(); save('nfps_lo', lo); save('nfps_los', LOS); buildLoadout();
 });
+$('loSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) loPick(+b.dataset.p); });
 function buildMaps() {
   const opts = [['rand', '무작위'], ...MATCH_MAPS.map(k => [k, MAP_NAMES[k]])];
   if (!$('mapPick').options.length) $('mapPick').innerHTML = opts.map(([k, n]) => `<option value="${k}">${n}</option>`).join('');
@@ -3325,7 +3345,7 @@ function frame() {
 buildLoadout();
 addEventListener('pagehide', () => { if (mstDirty) saveMst(); });
 requestAnimationFrame(frame);
-window.NFPS = { netTest, SLOW, slowStep, slowUi, achOk, AA_ON, mergeBoxes, matCache, ACH, ACHV, achCheck, introUi, coinUi, revealSkip: () => revealNow && revealNow(), qLeftTxt, qLeftUi, buildQuests, RM_N, killFeed, WICON, skTabSet, shopTab, mTab, onKill, nextMapK, CH, CHB, chStart, chEnd, MENU_V, menuMap, cdn: () => CDN, shareCode, loadShare, setTab, BEST, killSnd, MS_: MS, boardStep, TSPD, CROSS_COL, FX, SMOKES, burst, smokeCloud, HOLES, BST, addHole, resetSettings, RM, isWeekend, qReward, HIST, hemi, sun, LH, LOW_HP, QC, qcToggle, qcSend, oppName, nameTag, winFx, OPC, KB, KB_DEF, vcode, kbSet, mapPrev, renderer, FPSC, meMesh, panTo, rerollQuest, tryWeapon, endTrial, oppSteps, BOT, BOT_LV, ST, statsUi, curSens, botThink, botGrid, PEND, showPend, eco: () => ECO, MAPS, MATCH_MAPS, questAdd, openShop, closeShop, pickMap, VMODELS, prevDrag, MS, NET, netLost, G, me, opp, K, pressed, WEAP, BOXES, lo, RT, STW, curST, REC, DR, POP, MST, mst, addXp, openSkins, closeSkins, setMap, hitTarget, drillStart, SKINS, startMatch, quitToMenu, claimHit, onNet, setMouse: v => { mouseL = v; if (v) me.fired = false; }, setMouseR: v => { mouseR = v; }, switchSlot, throwNade, wallNormal };
+window.NFPS = { inspect, INSP_T, LOS: () => LOS, loPick, netTest, SLOW, slowStep, slowUi, achOk, AA_ON, mergeBoxes, matCache, ACH, ACHV, achCheck, introUi, coinUi, revealSkip: () => revealNow && revealNow(), qLeftTxt, qLeftUi, buildQuests, RM_N, killFeed, WICON, skTabSet, shopTab, mTab, onKill, nextMapK, CH, CHB, chStart, chEnd, MENU_V, menuMap, cdn: () => CDN, shareCode, loadShare, setTab, BEST, killSnd, MS_: MS, boardStep, TSPD, CROSS_COL, FX, SMOKES, burst, smokeCloud, HOLES, BST, addHole, resetSettings, RM, isWeekend, qReward, HIST, hemi, sun, LH, LOW_HP, QC, qcToggle, qcSend, oppName, nameTag, winFx, OPC, KB, KB_DEF, vcode, kbSet, mapPrev, renderer, FPSC, meMesh, panTo, rerollQuest, tryWeapon, endTrial, oppSteps, BOT, BOT_LV, ST, statsUi, curSens, botThink, botGrid, PEND, showPend, eco: () => ECO, MAPS, MATCH_MAPS, questAdd, openShop, closeShop, pickMap, VMODELS, prevDrag, MS, NET, netLost, G, me, opp, K, pressed, WEAP, BOXES, lo, RT, STW, curST, REC, DR, POP, MST, mst, addXp, openSkins, closeSkins, setMap, hitTarget, drillStart, SKINS, startMatch, quitToMenu, claimHit, onNet, setMouse: v => { mouseL = v; if (v) me.fired = false; }, setMouseR: v => { mouseR = v; }, switchSlot, throwNade, wallNormal };
 }
 
 </script>
