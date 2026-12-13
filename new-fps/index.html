@@ -218,6 +218,9 @@ button.ghost:hover{color:var(--ink);background:none;border-color:transparent}
 #slotsHud span.on{background:var(--acc);color:#151100}
 #banner{position:absolute;left:50%;top:32%;transform:translate(-50%,-50%);text-align:center;font-size:clamp(28px,5vw,46px);white-space:nowrap}
 #banner small{display:block;font-size:16px;color:var(--dim)}
+#rlRing{position:absolute;left:50%;top:50%;width:44px;height:44px;transform:translate(-50%,-50%) rotate(-90deg);pointer-events:none}#rlRing.hide{display:none}
+#rlRing circle{fill:none;stroke-width:3}#rlRing .bg{stroke:rgba(0,0,0,.45)}#rlRing .fg{stroke:var(--acc);stroke-linecap:round}
+#pracWin{margin-top:4px}
 #setTabs{margin:4px 0 6px}#setOv [data-tab].toff{display:none}
 #mapTag{position:absolute;left:50%;top:20%;transform:translateX(-50%);text-align:center;font-size:clamp(30px,6vw,56px);font-weight:900;letter-spacing:.04em;pointer-events:none;opacity:0;transition:opacity .4s}#mapTag small{display:block;font-size:13px;font-weight:600;color:var(--dim);letter-spacing:.2em}#mapTag.on{opacity:1}
 #feed{position:absolute;right:14px;top:10px;text-align:right;font-size:13px}
@@ -240,7 +243,7 @@ button.ghost:hover{color:var(--ink);background:none;border-color:transparent}
   <div id="rtop" class="hide"><div><div id="rAcc">–</div><small>명중률</small></div><div class="rst"><span>명중</span><b id="rHit">0 / 0</b><span>헤드</span><b id="rHead">–</b><span>반응</span><b id="rRt">–</b></div></div>
   <div id="rmis" class="hide"></div><div id="rhint" class="hide"><kbd id="rhintK">T</kbd>반응속도 훈련</div><div id="fpsTag" class="hide"></div><div id="ammoTip" class="hide"></div><div id="qcBox" class="hide"></div><div id="board" class="hide"></div><div id="mapTag"></div>
   <div id="feed"></div><div id="ping" class="hide"></div>
-  <div id="cross"></div><div id="cue"></div><div id="killm"></div><div id="dmgdir"></div><div id="hitm"></div><div id="dmgnum"></div>
+  <div id="cross"></div><svg id="rlRing" class="hide" viewBox="0 0 44 44" aria-hidden="true"><circle class="bg" cx="22" cy="22" r="19"/><circle class="fg" id="rlFg" cx="22" cy="22" r="19" stroke-dasharray="119.4" stroke-dashoffset="119.4"/></svg><div id="cue"></div><div id="killm"></div><div id="dmgdir"></div><div id="hitm"></div><div id="dmgnum"></div>
   <div id="otmark"><i></i><b></b></div>
   <div id="banner"></div>
   <div id="dead" class="hide">쓰러졌어요</div>
@@ -265,7 +268,7 @@ button.ghost:hover{color:var(--ink);background:none;border-color:transparent}
       <div class="col">
         <div><div class="lbl">닉네임</div><input type="text" id="nickIn" maxlength="10" placeholder="닉네임" aria-label="닉네임" autocomplete="off"></div>
         <div><div class="lbl">맵</div><select id="mapPick" aria-label="맵"></select><canvas id="mapPrev" width="320" height="168"></canvas></div>
-        <div><div class="lbl">연습 상대</div><select id="botPick" aria-label="연습 상대"><option value="off">허수아비</option><option value="easy">봇 쉬움</option><option value="normal">봇 보통</option><option value="hard">봇 어려움</option><option value="insane">봇 매우 어려움</option></select><select id="botWPick" aria-label="봇 무기"><option value="rnd">봇 무기 무작위</option><option value="ar">돌격소총</option><option value="smg">기관단총</option><option value="sg">샷건</option><option value="sr">저격총</option></select><div id="botRec"></div></div>
+        <div><div class="lbl">연습 상대</div><select id="botPick" aria-label="연습 상대"><option value="off">허수아비</option><option value="easy">봇 쉬움</option><option value="normal">봇 보통</option><option value="hard">봇 어려움</option><option value="insane">봇 매우 어려움</option></select><select id="botWPick" aria-label="봇 무기"><option value="rnd">봇 무기 무작위</option><option value="ar">돌격소총</option><option value="smg">기관단총</option><option value="sg">샷건</option><option value="sr">저격총</option></select><select id="pracWin" aria-label="연습 판 길이"><option value="5">연습 5선승</option><option value="3">연습 3선승</option></select><div id="botRec"></div></div>
         <div class="slots" id="loadout"></div>
         <div><div class="lbl">오늘의 퀘스트<span class="evt hide" id="evtTag">주말 2배</span></div><div class="qlist" id="quests"></div></div>
         <div><div class="lbl">전적</div><div class="strow" id="stRow"></div></div>
@@ -428,6 +431,7 @@ if (!window.THREE) {
 const V3 = THREE.Vector3;
 
 // ================= 규칙 =================
+const winNeed = () => G.mode === 'practice' && G.pracWin === 3 ? 3 : WIN;
 const MAX_HP = 150, ROUND_T = 120, OT_T = 20, WIN = 5, PRE_T = 3, END_T = 3.5, KC_T = 2;
 const WEAP = {
   ar:     { name: '돌격소총', slot: 0, type: 'gun', dmg: 25, head: 1.6, rate: 0.1,  auto: true,  mag: 30, reload: 2.0, spread: 0.012, kick: 0.006 },
@@ -1501,7 +1505,7 @@ function hostTick(dt) {
     else if (G.phase === 'live') resolveTimeout(false);
     else if (G.phase === 'ot') resolveTimeout(true);
     else if (G.phase === 'end') {
-      if (Math.max(...G.score) >= WIN) { G.phase = 'over'; G.t = 0; broadcastRS(); showOver(); }
+      if (Math.max(...G.score) >= winNeed()) { G.phase = 'over'; G.t = 0; broadcastRS(); showOver(); }
       else startRound();
     }
   }
@@ -1613,6 +1617,7 @@ $('bMenu').onclick = () => quitToMenu('');
 const BOT_ORDER = ['easy', 'normal', 'hard', 'insane'];
 const nextLv = () => { const i = BOT_ORDER.indexOf(G.botPick); return i >= 0 && i < BOT_ORDER.length - 1 ? BOT_ORDER[i + 1] : null; };
 $('bHarder').onclick = () => { const n = nextLv(); if (G.mode !== 'practice' || !n) return; G.botPick = n; save('nfps_bot', n); $('botPick').value = n; botRecUi(); botWUi(); startMatch('practice', true, pickMap()); };
+addEventListener('keydown', e => { if (e.key !== 'Enter' || e.repeat || $('over').classList.contains('hide')) return; const tg = e.target; if (tg && (tg.tagName === 'INPUT' || tg.tagName === 'SELECT' || tg.tagName === 'TEXTAREA' || tg.tagName === 'BUTTON')) return; const b = $('bAgain'); if (!b.classList.contains('hide') && !b.disabled) { e.preventDefault(); b.click(); } });
 $('bAgain').onclick = () => {
   if (G.mode === 'practice') { startMatch('practice', true, pickMap()); return; }
   if (G.mode !== 'online' || G.phase !== 'over' || G.rmMe) return;
@@ -2415,6 +2420,7 @@ function updateHud(dt) {
   $('hpfill').style.background = hp > 60 ? 'var(--me)' : hp > 30 ? 'var(--acc)' : 'var(--op)';
   const k = curW(), w = WEAP[k];
   const rl = me.reload > 0; $('wname').textContent = rl ? '재장전' : w.name; $('wname').classList.toggle('rl', rl);
+  $('rlRing').classList.toggle('hide', !rl || me.scoped); if (rl && w.reload) $('rlFg').setAttribute('stroke-dashoffset', (119.4 * Math.max(0, Math.min(1, me.reload / w.reload))).toFixed(1));
   const am = w.type === 'gun' ? `${me.ammo[k]}<small> / ${w.mag}</small>` : w.type === 'nade' ? `${me.nade}` : '';
   if ($('ammo').innerHTML !== am) $('ammo').innerHTML = am;
   [...$('slotsHud').children].forEach((s, i) => s.classList.toggle('on', i === me.slot));
@@ -2751,6 +2757,8 @@ $('mapPick').addEventListener('change', () => { G.mapPick = $('mapPick').value; 
 if (!BOT_LV[G.botPick] && G.botPick !== 'off') G.botPick = 'normal';
 $('botPick').value = G.botPick;
 $('botPick').addEventListener('change', () => { G.botPick = $('botPick').value; save('nfps_bot', G.botPick); botRecUi(); botWUi(); });
+G.pracWin = load('nfps_pw', 5) === 3 ? 3 : 5; $('pracWin').value = String(G.pracWin);
+$('pracWin').addEventListener('change', () => { G.pracWin = $('pracWin').value === '3' ? 3 : 5; save('nfps_pw', G.pracWin); });
 G.botW = load('nfps_botw', 'rnd'); if (!BOT_W[G.botW]) G.botW = 'rnd';
 function botWUi() { $('botWPick').value = G.botW; $('botWPick').classList.toggle('hide', G.botPick === 'off'); }
 $('botWPick').addEventListener('change', () => { G.botW = $('botWPick').value; save('nfps_botw', G.botW); });
