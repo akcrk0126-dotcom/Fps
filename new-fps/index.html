@@ -180,6 +180,7 @@ button.ghost:hover{color:var(--ink);background:none;border-color:transparent}
 .ostats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0 6px}
 .ostats div{background:rgba(255,255,255,.05);border-radius:10px;padding:10px 4px}
 .ostats b{display:block;font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}.ostats small{color:var(--dim);font-size:12px}
+.ostats em{display:block;font-style:normal;font-size:11px;font-weight:800;color:var(--acc);margin-top:2px}
 /* HUD */
 #hud{position:fixed;inset:0;pointer-events:none;z-index:10;font-weight:600;text-shadow:0 1px 3px rgba(0,0,0,.8)}
 #top{position:absolute;top:12px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px}
@@ -321,6 +322,8 @@ button.ghost:hover{color:var(--ink);background:none;border-color:transparent}
     <div class="srow"><label for="shakeIn">흔들림</label><input id="shakeIn" type="range" min="0" max="100" step="5" value="100"><span id="shakeV">100</span></div>
     <div class="srow"><label>조준점 색</label><div class="seg s4" id="ccSeg"><button data-c="0" aria-label="흰색"><i class="cdot" style="background:#fff"></i></button><button data-c="1" aria-label="초록"><i class="cdot" style="background:#4dff7a"></i></button><button data-c="2" aria-label="노랑"><i class="cdot" style="background:#ffe14d"></i></button><button data-c="3" aria-label="하늘"><i class="cdot" style="background:#4de1ff"></i></button></div><span></span></div>
     <div class="srow"><label>표적 속도</label><div class="seg s3" id="tsSeg"><button data-s="0">느림</button><button data-s="1">보통</button><button data-s="2">빠름</button></div><span></span></div>
+    <div class="srow"><label>킬 소리</label><div class="seg s3" id="ksSeg"><button data-s="0">기본</button><button data-s="1">짧게</button><button data-s="2">끄기</button></div><span></span></div>
+    <div class="srow"><label>헤드 연습</label><div class="seg" id="hoSeg"><button data-h="1">켜기</button><button data-h="0">끄기</button></div><span></span></div>
     <div class="lbl">조준점</div>
     <div class="cgrid" id="crossGrid"></div>
     <div class="row" style="justify-content:space-between;margin-top:12px"><span class="note" id="setNote" style="margin:0"></span><button class="ghost" id="bSetReset">설정 초기화</button></div>
@@ -1020,6 +1023,7 @@ function tn(freq, dur, vol, type = 'sine', f1, delay = 0) {
   const g = AC.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0005, t + dur);
   o.connect(g); g.connect(OUT || MASTER); o.start(t); o.stop(t + dur + 0.02);
 }
+function killSnd() { if (G.killSnd === 2) return; if (G.killSnd === 1) { try { tn(1320, 0.05, 0.22, 'square'); } catch (e) {} return; } sfx('kill'); }
 const SFX = {
   step: v => { nz(0.07, 0.55 * v, 'lowpass', 900, 220); tn(70, 0.05, 0.12 * v, 'sine', 45); },
   ar: v => { nz(0.12, 0.5 * v, 'lowpass', 3200, 500); tn(140, 0.07, 0.25 * v, 'square', 60); },
@@ -1451,7 +1455,7 @@ function onKill(k) {
   const txt = k.k === k.v ? (k.v === G.idx ? '내 수류탄에 당함' : '상대가 자기 수류탄에 당함') :
     (mine ? oppName() + ' 처치' : oppName() + '에게 처치됨') + ' · ' + WEAP[k.w].name + (k.back ? ' 백스탭' : '') + (k.h && !k.back ? ' · 헤드샷' : '');
   addFeed(txt, mine ? 'var(--me)' : 'var(--op)');
-  if (mine) { sfx('kill'); addXp(k.w, 100); killT = 0.55; if (k.h && !k.back) { try { tn(1568, 0.12, 0.3, 'square'); tn(2093, 0.22, 0.25, 'triangle', null, 0.07); } catch (e) {} $('killm').style.color = 'var(--acc)'; } else $('killm').style.color = ''; }
+  if (mine) { killSnd(); addXp(k.w, 100); killT = 0.55; if (k.h && !k.back) { if (G.killSnd === 0) try { tn(1568, 0.12, 0.3, 'square'); tn(2093, 0.22, 0.25, 'triangle', null, 0.07); } catch (e) {} $('killm').style.color = 'var(--acc)'; } else $('killm').style.color = ''; }
   if (mine && G.mode === 'online') { MS.coin += COIN_KILL; addCoin(COIN_KILL); questAdd('kill', 1); questAdd('wkill', 1, k.w); }
   if (G.mode === 'online') { if (mine) ST.k++; if (k.v === G.idx) ST.d++; save('nfps_st', ST); statsUi(); }
   G.lastKill = { w: WEAP[k.w] ? k.w : '', r: G.round, self: k.k === k.v };
@@ -1642,7 +1646,7 @@ function resetSettings() {
   sg('devSeg', '[data-d="pad"]'); sl('sens', 1.8); sg('devSeg', '[data-d="mouse"]'); sl('sens', 1);
   sl('scopeIn', 0.8); sl('fovIn', 90); sl('volIn', 100); sl('stepIn', 100); sl('briIn', 100); sl('shakeIn', 100);
   sg('opcSeg', '[data-c="red"]'); sg('kcSeg', '[data-k="1"]'); sg('gfxSeg', '[data-q="mid"]'); sg('fpsSeg', '[data-f="0"]');
-  sg('ccSeg', '[data-c="0"]'); sg('tsSeg', '[data-s="1"]');
+  sg('ccSeg', '[data-c="0"]'); sg('ksSeg', '[data-s="0"]'); sg('hoSeg', '[data-h="0"]'); sg('tsSeg', '[data-s="1"]');
   const c0 = $('crossGrid').querySelector('[data-i="0"]'); if (c0) c0.click();
 }
 $('bSetReset').onclick = () => {
@@ -1683,6 +1687,15 @@ for (const b of $('ccSeg').children) b.onclick = () => { G.crossC = +b.dataset.c
 ccUi();
 // 사격장 움직이는 표적 속도
 const TSPD = [0.6, 1, 1.4];
+G.killSnd = load('nfps_ks', 0) | 0; if (!(G.killSnd >= 0 && G.killSnd <= 2)) G.killSnd = 0;
+function ksUi() { for (const b of $('ksSeg').children) b.classList.toggle('on', +b.dataset.s === G.killSnd); }
+for (const b of $('ksSeg').children) b.onclick = () => { G.killSnd = +b.dataset.s; save('nfps_ks', G.killSnd); ksUi(); if (G.killSnd !== 2) killSnd(); };
+ksUi();
+// 사격장: 머리만 맞혀야 쓰러지는 연습 (켤 때만)
+G.headOnly = load('nfps_ho', 0) ? 1 : 0;
+function hoUi() { for (const b of $('hoSeg').children) b.classList.toggle('on', +b.dataset.h === G.headOnly); }
+for (const b of $('hoSeg').children) b.onclick = () => { G.headOnly = +b.dataset.h; save('nfps_ho', G.headOnly); hoUi(); if (G.mode === 'range') rmUi(); };
+hoUi();
 G.tspd = load('nfps_tspd', 1) | 0; if (!(G.tspd >= 0 && G.tspd <= 2)) G.tspd = 1;
 function tsUi() { for (const b of $('tsSeg').children) b.classList.toggle('on', +b.dataset.s === G.tspd); }
 for (const b of $('tsSeg').children) b.onclick = () => { G.tspd = +b.dataset.s; save('nfps_tspd', G.tspd); tsUi(); };
@@ -2230,7 +2243,7 @@ function traceRange(o, d, wt) {
 }
 const RM_GOAL = { air: 10, slide: 5 }, RM = { air: 0, slide: 0, done: {} };
 function rmUi() {
-  $('rmis').innerHTML = [['air', '공중에서 맞히기'], ['slide', '슬라이드하며 맞히기']].map(([k, n]) => `<span class="${RM.done[k] ? 'ok' : ''}">${n} <b>${Math.min(RM[k], RM_GOAL[k])}/${RM_GOAL[k]}</b></span>`).join('');
+  $('rmis').innerHTML = (G.headOnly ? '<span class="ok">머리만</span>' : '') + [['air', '공중에서 맞히기'], ['slide', '슬라이드하며 맞히기']].map(([k, n]) => `<span class="${RM.done[k] ? 'ok' : ''}">${n} <b>${Math.min(RM[k], RM_GOAL[k])}/${RM_GOAL[k]}</b></span>`).join('');
 }
 function rmHit() {
   const k = me.slide > 0 ? 'slide' : !me.grounded ? 'air' : null; if (!k || RM.done[k]) return;
@@ -2239,16 +2252,17 @@ function rmHit() {
 }
 function hitTarget(t, dmg, head, w) {
   if (!hittable(t)) return;
+  if (G.headOnly && !head && t.kind !== 'pop') { t.flash = 0.05; return; }
   rmHit();
   questAdd('range', 1);
   t.flash = 0.1;
   if (t.kind === 'pop') {
     const r = now() - t.t0; DR.rts.push(r); DR.hits++;
-    addXp(w, Math.min(dmg, MAX_HP)); burst(t.pos.clone().add(new V3(0, 1.2, 0)), 0xff6a4a, 10, 4); sfx('kill');
+    addXp(w, Math.min(dmg, MAX_HP)); burst(t.pos.clone().add(new V3(0, 1.2, 0)), 0xff6a4a, 10, 4); killSnd();
     popDown(); return;
   }
   addXp(w, Math.min(dmg, t.hp)); t.hp -= dmg;
-  if (t.hp <= 0) { t.hp = 0; t.down = 1.6; addXp(w, 100); sfx('kill'); }
+  if (t.hp <= 0) { t.hp = 0; t.down = 1.6; addXp(w, 100); killSnd(); }
 }
 function rangeShot(per) {
   const S = curST(); S.shots++; if (DR.on) DR.shots++;
@@ -2296,7 +2310,7 @@ function drillEnd() {
   save('nfps_range_rec', REC);
   const acc = DR.shots ? Math.round(DR.hits / DR.shots * 100) : 0;
   showBanner(avg != null ? `평균 ${avg.toFixed(3)}초` : '하나도 못 맞혔어요', `${n}/${DR.total} 맞힘 · 명중률 ${acc}%` + (best != null ? ` · 최고 ${best.toFixed(3)}초` : '') + (rec ? ' · 신기록' : ''), 4.5);
-  if (rec) sfx('kill');
+  if (rec) killSnd();
 }
 let nadeT = 0;
 function stepRange(dt) {
@@ -2425,6 +2439,8 @@ function updateHud(dt) {
     om.querySelector('b').textContent = Math.round(opp.pos.distanceTo(me.pos)) + 'm';
   } else om.style.display = 'none';
 }
+const BEST_MIN = 20; // 총 20발 넘게 쏜 판만 기록
+const BEST = (() => { const v = load('nfps_best', {}); return v && typeof v === 'object' ? v : {}; })();
 function showOver() {
   const my = G.idx, won = G.score[my] > G.score[oi()];
   $('overTitle').textContent = won ? '승리!' : '패배';
@@ -2433,12 +2449,14 @@ function showOver() {
   if (won && !G.fxDone) { G.fxDone = true; winFx(); }
   if (G.mode === 'practice' && BOT.on && !G.botRec) { G.botRec = true; const r = BST[G.botPick] || (BST[G.botPick] = { w: 0, l: 0 }); if (won) r.w = (r.w | 0) + 1; else r.l = (r.l | 0) + 1; save('nfps_botst', BST); botRecUi(); }
   const pct = (a, b) => b ? Math.round(a / b * 100) + '%' : '–';
+  if (!G.bestDone && (G.mode === 'online' || G.mode === 'practice')) { G.bestDone = true; G.bestNew = false;
+    if (MS.shots >= BEST_MIN) { const a = MS.hits / MS.shots, k = G.mode, old = BEST[k]; if (old === undefined || a > old) { G.bestNew = old !== undefined; BEST[k] = a; save('nfps_best', BEST); } } }
   $('bAgain').classList.toggle('hide', G.mode !== 'online' && G.mode !== 'practice'); $('bAgain').disabled = false; $('againNote').textContent = G.mode === 'online' && G.rmOpp ? '상대가 한 판 더 원해요' : '';
   if (G.mode === 'online' && !G.paid) { G.paid = true; if (won) { MS.coin += COIN_WIN; addCoin(COIN_WIN); questAdd('win', 1); }
     HIST.unshift({ n: G.oppNick || '', a: G.score[my], b: G.score[oi()], w: won ? 1 : 0, m: G.map, t: Date.now() }); HIST.length = Math.min(HIST.length, 10); save('nfps_hist', HIST);
     ST.g++; if (won) ST.w++; ST.sh += MS.shots; ST.hi += MS.hits; ST.he += MS.heads; save('nfps_st', ST); statsUi(); }
   $('overCoin').textContent = G.mode === 'online' ? `+${MS.coin}` : '';
-  $('overStats').innerHTML = [[pct(MS.hits, MS.shots), '명중률'], [pct(MS.heads, MS.hits), '헤드샷'], [Math.round(MS.dmg), '준 피해']].map(([v, l]) => `<div><b>${v}</b><small>${l}</small></div>`).join('');
+  $('overStats').innerHTML = [[pct(MS.hits, MS.shots), '명중률', G.bestNew], [pct(MS.heads, MS.hits), '헤드샷'], [Math.round(MS.dmg), '준 피해']].map(([v, l, nb]) => `<div><b>${v}</b><small>${l}</small>${nb ? '<em>최고 기록</em>' : ''}</div>`).join('');
   const WHY = { kill: '처치', hp: '시간 종료 · 체력', ot: '연장전 · 체력', rand: '무작위' };
   $('overLog').innerHTML = G.log.map(e => `<div class="${e.win ? 'w' : 'l'}"><span>${e.r}R</span><b>${e.win ? '승' : '패'}</b><small>${WHY[e.why] || ''}${e.w ? ' · ' + WEAP[e.w].name : ''}</small></div>`).join('');
   $('over').classList.remove('hide'); $('pause').classList.add('hide');
@@ -2931,7 +2949,7 @@ function startMatch(mode, host, map) {
   opp.mesh.visible = mode !== 'range'; opp.mesh.userData.mats[0].color.set(OPC[G.opc]); opp.sk = 0; opp.au = 0; opp.wr = -1;
   BOT.on = mode === 'practice' && G.botPick !== 'off'; BOT.lv = BOT_LV[G.botPick] || BOT_LV.normal; BOT.grid = null; BOT.grids.clear();
   BOT.w = !BOT.on ? 'ar' : BOT_W[G.botW] ? G.botW : Object.keys(BOT_W)[Math.floor(Math.random() * 4)];
-  G.fxDone = false; G.botRec = false; if (mode !== 'online') G.oppNick = ''; QC.open = false; qcUi(); nameTagSet();
+  G.fxDone = false; G.botRec = false; G.bestDone = false; G.bestNew = false; if (mode !== 'online') G.oppNick = ''; QC.open = false; qcUi(); nameTagSet();
   opp.w = mode === 'practice' ? BOT.w : G.oppLo[0];
   if (mode === 'practice') G.oppLo = DEFAULT_LO.slice();
   resetSelf();
@@ -3018,7 +3036,7 @@ function frame() {
 buildLoadout();
 addEventListener('pagehide', () => { if (mstDirty) saveMst(); });
 requestAnimationFrame(frame);
-window.NFPS = { MS_: MS, boardStep, TSPD, CROSS_COL, FX, SMOKES, burst, smokeCloud, HOLES, BST, addHole, resetSettings, RM, isWeekend, qReward, HIST, hemi, sun, LH, LOW_HP, QC, qcToggle, qcSend, oppName, nameTag, winFx, OPC, KB, KB_DEF, vcode, kbSet, mapPrev, renderer, FPSC, meMesh, panTo, rerollQuest, tryWeapon, endTrial, oppSteps, BOT, BOT_LV, ST, statsUi, curSens, botThink, botGrid, PEND, showPend, eco: () => ECO, MAPS, MATCH_MAPS, questAdd, openShop, closeShop, pickMap, VMODELS, prevDrag, MS, NET, netLost, G, me, opp, K, pressed, WEAP, BOXES, lo, RT, STW, curST, REC, DR, POP, MST, mst, addXp, openSkins, closeSkins, setMap, hitTarget, drillStart, SKINS, startMatch, quitToMenu, claimHit, onNet, setMouse: v => { mouseL = v; if (v) me.fired = false; }, setMouseR: v => { mouseR = v; }, switchSlot, throwNade, wallNormal };
+window.NFPS = { BEST, killSnd, MS_: MS, boardStep, TSPD, CROSS_COL, FX, SMOKES, burst, smokeCloud, HOLES, BST, addHole, resetSettings, RM, isWeekend, qReward, HIST, hemi, sun, LH, LOW_HP, QC, qcToggle, qcSend, oppName, nameTag, winFx, OPC, KB, KB_DEF, vcode, kbSet, mapPrev, renderer, FPSC, meMesh, panTo, rerollQuest, tryWeapon, endTrial, oppSteps, BOT, BOT_LV, ST, statsUi, curSens, botThink, botGrid, PEND, showPend, eco: () => ECO, MAPS, MATCH_MAPS, questAdd, openShop, closeShop, pickMap, VMODELS, prevDrag, MS, NET, netLost, G, me, opp, K, pressed, WEAP, BOXES, lo, RT, STW, curST, REC, DR, POP, MST, mst, addXp, openSkins, closeSkins, setMap, hitTarget, drillStart, SKINS, startMatch, quitToMenu, claimHit, onNet, setMouse: v => { mouseL = v; if (v) me.fired = false; }, setMouseR: v => { mouseR = v; }, switchSlot, throwNade, wallNormal };
 }
 
 </script>
