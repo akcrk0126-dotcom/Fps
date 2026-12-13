@@ -46,7 +46,7 @@ h1{font-size:clamp(26px,4vw,36px);line-height:1.05;margin:0 0 10px;font-weight:9
 @media(max-width:760px){.mgrid{grid-template-columns:1fr}}
 .col{display:flex;flex-direction:column;gap:10px}
 button.big{min-height:54px;font-size:17px;font-weight:800;text-align:left;padding:12px 18px}
-.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}.icons{display:flex;gap:8px;justify-content:center}.icons button{width:44px;height:44px;padding:0;display:grid;place-items:center;color:var(--dim)}.icons button:hover{color:var(--ink)}.join{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}.icons{display:flex;gap:8px;justify-content:center}.icons button{width:44px;height:44px;padding:0;display:grid;place-items:center;color:var(--dim)}.icons button:hover{color:var(--ink)}button.ico{width:44px;padding:0;display:inline-grid;place-items:center;color:var(--dim)}button.ico:hover{color:var(--ink)}.join{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
 .join button{font-weight:800}
 .slots{display:flex;flex-direction:column;gap:8px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
@@ -411,9 +411,9 @@ button.ghost:hover{color:var(--ink);background:none;border-color:transparent}
     <div class="ostats" id="overStats"></div>
     <div class="olog" id="overLog"></div>
     <div class="coin" id="overCoin"></div>
-    <div class="row" style="justify-content:center"><button class="pri" id="bAgain">한 판 더</button><button id="bHarder" class="hide">한 단계 어렵게</button><button id="bNextMap" class="hide">다음 맵</button><button id="bMenu">메뉴로</button></div>
+    <div class="row" style="justify-content:center"><button class="pri" id="bAgain">한 판 더</button><button id="bHarder" class="hide">한 단계 어렵게</button><button id="bNextMap" class="hide">다음 맵</button><button id="bMenu">메뉴로</button><button class="ghost ico" id="bCopyRes" title="결과 복사" aria-label="결과 복사"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg></button></div>
     <div class="note" id="againNote"></div>
-    <div class="row" style="justify-content:center;margin-top:6px"><button class="ghost" id="bCopyRes">결과 복사</button></div><div class="note" id="copyNote"></div>
+    <div class="note" id="copyNote"></div>
     <div class="qcrow" id="qcOver"></div>
   </div>
 </div>
