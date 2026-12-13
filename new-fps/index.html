@@ -48,7 +48,7 @@ h1{font-size:clamp(26px,4vw,36px);line-height:1.05;margin:0 0 10px;font-weight:9
 button.big{min-height:54px;font-size:17px;font-weight:800;text-align:left;padding:12px 18px}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}.icons{display:flex;gap:8px;justify-content:center}.icons button{width:44px;height:44px;padding:0;display:grid;place-items:center;color:var(--dim)}.icons button:hover{color:var(--ink)}.join{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
 .join button{font-weight:800}
-.slots{display:flex;flex-direction:column;gap:14px}
+.slots{display:flex;flex-direction:column;gap:8px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{min-height:40px;padding:6px 14px;border-radius:999px;font-size:14px;font-weight:600}
 .chip.on{background:var(--acc);border-color:var(--acc);color:#151100;font-weight:800}
@@ -261,8 +261,7 @@ button.ghost:hover{color:var(--ink);background:none;border-color:transparent}
       <div class="col">
         <button class="big pri" id="bHost">방 만들기</button>
         <div class="join"><input type="text" id="codeIn" maxlength="5" placeholder="방 코드" aria-label="방 코드"><button id="bJoin">참가</button></div>
-        <button class="big" id="bPrac">연습</button>
-        <button class="big" id="bRange">사격장</button>
+        <div class="pair"><button class="big" id="bPrac">연습</button><button class="big" id="bRange">사격장</button></div>
         <div class="pair"><button class="big" id="bSkins">스킨</button><button class="big" id="bShop">상점</button></div>
         <div id="status"></div>
       </div>
@@ -2803,7 +2802,7 @@ function sendState(dt) {
 // ================= 메뉴 =================
 function lvTag(w) { const m = mst(w); return m.lv || m.pr ? `<small>${'★'.repeat(m.pr)}${m.lv >= MST_MAX ? 'MAX' : m.lv}</small>` : ''; }
 function buildLoadout() {
-  $('loadout').innerHTML = SLOT_OPTS.map((opts, i) => `<div><div class="lbl">${i + 1} · ${SLOT_NAMES[i]}</div><div class="chips">${opts.map(w => owns(w)
+  $('loadout').innerHTML = SLOT_OPTS.map((opts, i) => `<div title="${i + 1} · ${SLOT_NAMES[i]}"><div class="chips" aria-label="${SLOT_NAMES[i]}">${opts.map(w => owns(w)
     ? `<button class="chip ${lo[i] === w ? 'on' : ''}" data-s="${i}" data-w="${w}">${WEAP[w].name}${lvTag(w)}</button>`
     : `<button class="chip lock" data-s="${i}" data-w="${w}">${WEAP[w].name}<small>${PRICE[w]}</small></button>`).join('')}</div></div>`).join('');
   buildMaps(); buildQuests(); $('coin').textContent = ECO.coin;
