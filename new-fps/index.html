@@ -22,6 +22,8 @@ canvas{display:block}
 button{font:inherit;color:var(--ink);background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:10px 16px;min-height:44px;cursor:pointer;transition:background .15s,border-color .15s,transform .1s}
 button:hover{background:rgba(255,210,63,.13);border-color:rgba(255,210,63,.6)}
 button:active{transform:scale(.98)}
+select{font:inherit;font-weight:700;color:var(--ink);background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:8px 14px;min-height:42px;min-width:180px;cursor:pointer}
+select option{background:#141b28;color:var(--ink)}
 button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 button.pri{background:var(--acc);border-color:var(--acc);color:#151100;font-weight:800}
 button.pri:hover{filter:brightness(1.08);background:var(--acc)}
@@ -224,7 +226,7 @@ button.ghost:hover{color:var(--ink);background:none;border-color:transparent}
         <div id="status"></div>
       </div>
       <div class="col">
-        <div><div class="lbl">맵</div><div class="chips" id="mapPick"></div></div>
+        <div><div class="lbl">맵</div><select id="mapPick" aria-label="맵"></select></div>
         <div class="slots" id="loadout"></div>
         <div><div class="lbl">오늘의 퀘스트</div><div class="qlist" id="quests"></div></div>
         <div class="row"><button class="ghost" id="bSet">설정</button><button class="ghost" id="bKeys">조작키</button></div>
@@ -506,7 +508,7 @@ const gridTex = (() => {
 
 // ================= 맵 =================
 const BOXES = [];
-const COL = { floorH: 0x8e949a, floorD: 0xd9c69a, floorT: 0x9da3ab, contR: 0xa8483a, contB: 0x3a5f8a, contG: 0x4f7a4a, stone: 0xc8b48a, bld: 0x858b96, train: 0x5b7fa6, floorS: 0xaeb5bf, floorP: 0xcfc6b2, floor: 0xc4c8ce, wall: 0x8d939b, run: 0x7b8796, cover: 0xa69d8f, pillar: 0x9aa1a9, rfloor: 0x5d636c, rwall: 0x3f454e, rrun: 0x4b5664 };
+const COL = { floorF: 0x8a8478, mach: 0x6d7480, conv: 0x3d4148, floorG: 0x6f8a52, ruin: 0x9a9488, trunk: 0x6b4a2b, leaf: 0x3f6b35, floorW: 0xe8eef3, snow: 0xf4f7fa, hut: 0x7d6a58, tank: 0x9aa6b0, floorL: 0x7a5a3c, shelf: 0x6e4a2a, libw: 0x5b4636, floorH: 0x8e949a, floorD: 0xd9c69a, floorT: 0x9da3ab, contR: 0xa8483a, contB: 0x3a5f8a, contG: 0x4f7a4a, stone: 0xc8b48a, bld: 0x858b96, train: 0x5b7fa6, floorS: 0xaeb5bf, floorP: 0xcfc6b2, floor: 0xc4c8ce, wall: 0x8d939b, run: 0x7b8796, cover: 0xa69d8f, pillar: 0x9aa1a9, rfloor: 0x5d636c, rwall: 0x3f454e, rrun: 0x4b5664 };
 let BUILD = null;
 function B(x0, y0, z0, x1, y1, z1, kind = 'cover') { BUILD.push({ min: [x0, y0, z0], max: [x1, y1, z1], kind }); }
 function MB(x0, y0, z0, x1, y1, z1, kind) { B(x0, y0, z0, x1, y1, z1, kind); B(-x1, y0, z0, -x0, y1, z1, kind); }
@@ -634,8 +636,52 @@ mkMap('subway', SPAWNS2, () => {
   MB(26, 1, 8, 28, 2.2, 10, 'cover'); MB(26, 1, -10, 28, 2.2, -8, 'cover');
   MB(15, 0, -1, 16, 1, 1, 'cover');
 });
-const MATCH_MAPS = ['arena', 'steel', 'plaza', 'harbor', 'temple', 'roof', 'subway'];
-const MAP_NAMES = { arena: '마당', steel: '철골', plaza: '광장', harbor: '항구', temple: '사막 신전', roof: '옥상', subway: '지하철역' };
+const OUTER = (k, h = 10) => { B(-36, 0, -27, 36, h, -26, k); B(-36, 0, 26, 36, h, 27, k); B(-37, 0, -26, -36, h, 26, k); B(36, 0, -26, 37, h, 26, k); };
+// 공장: 기계와 컨베이어, 벽 많음
+mkMap('factory', SPAWNS2, () => {
+  B(-36, -1, -26, 36, 0, 26, 'floorF'); OUTER('wall');
+  B(-4, 0, -4, 4, 3.5, 4, 'mach');
+  MB(8, 0, -1, 22, 1, 1, 'conv');
+  MB(10, 0, -20, 11, 7, -6, 'run'); MB(10, 0, 6, 11, 7, 20, 'run');
+  B(-8, 0, -15, 8, 7, -14, 'run'); B(-8, 0, 14, 8, 7, 15, 'run');
+  MB(16, 0, -12, 19, 3.5, -8, 'mach'); MB(16, 0, 8, 19, 3.5, 12, 'mach');
+  MB(25, 0, -5, 26.2, 1.2, -3.8, 'cover'); MB(25, 0, 3.8, 26.2, 1.2, 5, 'cover');
+  MB(4, 0, 20, 5.5, 8, 21.5, 'pillar'); MB(4, 0, -21.5, 5.5, 8, -20, 'pillar');
+  MB(24, 0, 17, 30, 7, 18, 'run'); MB(24, 0, -18, 30, 7, -17, 'run');
+});
+// 숲 속 폐허: 나무와 무너진 벽, 벽 중간
+mkMap('forest', SPAWNS2, () => {
+  B(-36, -1, -26, 36, 0, 26, 'floorG'); OUTER('ruin', 8);
+  const tree = (x, z) => { MB(x - 0.4, 0, z - 0.4, x + 0.4, 4, z + 0.4, 'trunk'); MB(x - 1.5, 4, z - 1.5, x + 1.5, 6.5, z + 1.5, 'leaf'); };
+  tree(8, -14); tree(14, 10); tree(20, -4); tree(4, 20); tree(26, 16);
+  MB(12, 0, -8, 13, 4, -2, 'ruin'); MB(12, 0, 2, 13, 2.2, 6, 'ruin');
+  B(-6, 0, 10, 6, 3, 11, 'ruin'); B(-6, 0, -11, 6, 5, -10, 'ruin');
+  MB(2, 0, -0.5, 3, 5, 0.5, 'ruin'); B(-3, 5, -0.5, 3, 6, 0.5, 'ruin');
+  MB(18, 0, 8, 20, 1.2, 10, 'cover'); MB(24, 0, -12, 26, 1.2, -10, 'cover');
+});
+// 설원 기지: 트인 눈밭, 벽 적음
+mkMap('snow', SPAWNS2, () => {
+  B(-36, -1, -26, 36, 0, 26, 'floorW'); OUTER('wall');
+  B(-1, 0, -1, 1, 10, 1, 'pillar');
+  MB(18, 0, -3, 22, 3, 3, 'hut');
+  MB(10, 0, 14, 13, 2.2, 17, 'tank'); MB(10, 0, -17, 13, 2.2, -14, 'tank');
+  MB(6, 0, -6, 9, 1.2, -4, 'snow'); MB(6, 0, 4, 9, 1.2, 6, 'snow');
+  MB(26, 0, -10, 28, 1.2, -8, 'snow'); MB(26, 0, 8, 28, 1.2, 10, 'snow');
+  B(-2, 0, -18, 2, 1.2, -16, 'snow'); B(-2, 0, 16, 2, 1.2, 18, 'snow');
+});
+// 도서관: 책장 미로, 벽 많음
+mkMap('library', SPAWNS2, () => {
+  B(-36, -1, -26, 36, 0, 26, 'floorL'); OUTER('libw');
+  MB(6, 0, -22, 6.8, 4, -12, 'shelf'); MB(6, 0, -8, 6.8, 4, -2, 'shelf'); MB(6, 0, 2, 6.8, 4, 8, 'shelf'); MB(6, 0, 12, 6.8, 4, 22, 'shelf');
+  MB(12, 0, -18, 12.8, 4, -6, 'shelf'); MB(12, 0, 6, 12.8, 4, 18, 'shelf');
+  MB(18, 0, -22, 18.8, 4, -10, 'shelf'); MB(18, 0, -4, 18.8, 4, 4, 'shelf'); MB(18, 0, 10, 18.8, 4, 22, 'shelf');
+  MB(13.5, 0, -0.4, 16.5, 4, 0.4, 'shelf');
+  MB(24, 0, -14, 30, 4, -13.2, 'shelf'); MB(24, 0, 13.2, 30, 4, 14, 'shelf');
+  B(-2, 0, -1, 2, 1, 1, 'cover');
+  MB(2.5, 0, -12, 4, 1, -9, 'cover'); MB(2.5, 0, 9, 4, 1, 12, 'cover');
+});
+const MATCH_MAPS = ['arena', 'steel', 'plaza', 'harbor', 'temple', 'roof', 'subway', 'factory', 'forest', 'snow', 'library'];
+const MAP_NAMES = { arena: '마당', steel: '철골', plaza: '광장', harbor: '항구', temple: '사막 신전', roof: '옥상', subway: '지하철역', factory: '공장', forest: '숲 속 폐허', snow: '설원 기지', library: '도서관' };
 // 스폰 표시
 for (const mk of MATCH_MAPS) for (let i = 0; i < 2; i++) {
   const sp = MAPS[mk].spawn[i];
@@ -883,23 +929,33 @@ const SKINS = [
 const AURAS = [{ n: '없음' }, { n: '먼지', c: 0xc8c8c8 }, { n: '불씨', c: 0xff8a3a }, { n: '별빛', c: 0xa8d4ff }];
 const hueCol = new THREE.Color();
 const skinAcc = (sk, t) => sk.hue ? hueCol.setHSL((t * 0.08) % 1, 0.85, 0.6) : null;
+// 빛나는 스킨: 장식 부분에 빛 줄기가 흐름
+const SHINE = (() => {
+  const c = document.createElement('canvas'); c.width = 64; c.height = 8; const x = c.getContext('2d');
+  x.fillStyle = '#5a5a5a'; x.fillRect(0, 0, 64, 8);
+  const g = x.createLinearGradient(20, 0, 44, 0); g.addColorStop(0, '#5a5a5a'); g.addColorStop(0.5, '#ffffff'); g.addColorStop(1, '#5a5a5a');
+  x.fillStyle = g; x.fillRect(20, 0, 24, 8);
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+})();
 function applySkin(g, id) {
   const sk = SKINS[id] || SKINS[0];
   g.userData.skin = id;
   g.traverse(o => {
     const u = o.userData; if (!o.isMesh || !u || !u.role || u.role === 'h') return;
     const mt = o.material;
-    if (!sk.m) { mt.color.setHex(u.base); mt.emissive.setHex(0); return; }
+    if (!sk.m) { mt.color.setHex(u.base); mt.emissive.setHex(0); if (mt.emissiveMap) { mt.emissiveMap = null; mt.needsUpdate = true; } return; }
     mt.color.setHex(u.role === 'm' ? sk.m : sk.a);
-    if (u.role === 'a' && sk.glow) mt.emissive.setHex(sk.a).multiplyScalar(sk.glow); else mt.emissive.setHex(0);
+    if (u.role === 'a' && sk.glow) mt.emissive.setHex(sk.a).multiplyScalar(sk.glow * 1.5); else mt.emissive.setHex(0);
+    const em = u.role === 'a' && sk.glow ? SHINE : null; if (mt.emissiveMap !== em) { mt.emissiveMap = em; mt.needsUpdate = true; }
   });
 }
 function animSkin(g, t) {
-  const sk = SKINS[g.userData.skin]; if (!sk || !(sk.pulse || sk.hue)) return;
+  const sk = SKINS[g.userData.skin]; if (sk && sk.glow) SHINE.offset.x = (t * 0.45) % 1;
+  if (!sk || !(sk.pulse || sk.hue)) return;
   g.traverse(o => {
     if (!o.isMesh || !o.userData.role || o.userData.role !== 'a') return;
-    if (sk.hue) { const c = skinAcc(sk, t); o.material.color.copy(c); o.material.emissive.copy(c).multiplyScalar(sk.glow); }
-    else o.material.emissive.setHex(sk.a).multiplyScalar(0.35 + 0.45 * (0.5 + 0.5 * Math.sin(t * 3)));
+    if (sk.hue) { const c = skinAcc(sk, t); o.material.color.copy(c); o.material.emissive.copy(c).multiplyScalar(sk.glow * 1.5); }
+    else o.material.emissive.setHex(sk.a).multiplyScalar(0.5 + 0.7 * (0.5 + 0.5 * Math.sin(t * 3)));
   });
 }
 function makeAura() {
@@ -932,6 +988,8 @@ function mst(w) {
 const skinOpen = (w, i) => { const m = mst(w); return m.pr > 0 || m.lv >= i; };
 const auraOpen = (w, i) => i === 0 || mst(w).pr >= i;
 let mstDirty = false, mstSaveT = 0;
+const PEND = []; // 메뉴로 돌아왔을 때 보여줄 새 스킨
+const skinBg = sk => sk.hue ? 'conic-gradient(#66ffcc,#6fa0ff,#ff7ad9,#ffd23f,#66ffcc)' : `linear-gradient(135deg,${sk.m ? '#' + (sk.m >>> 0).toString(16).padStart(6, '0') : '#2a2f38'} 50%,${sk.a ? '#' + (sk.a >>> 0).toString(16).padStart(6, '0') : '#b9c2cc'} 50%)`;
 function addXp(w, amt) {
   if (!WEAP[w] || !(amt > 0)) return;
   const m = mst(w); if (m.lv >= MST_MAX) return;
@@ -940,6 +998,7 @@ function addXp(w, amt) {
     m.xp -= needXp(m.lv); m.lv++;
     const sk = SKINS[m.lv];
     addFeed(`${WEAP[w].name} 숙련도 ${m.lv}` + (sk && m.pr === 0 ? ` · ${sk.n} 스킨` : ''), 'var(--acc)');
+    if (sk && m.pr === 0) PEND.push({ w, i: m.lv });
     tn(660, 0.12, 0.25, 'triangle'); tn(990, 0.2, 0.25, 'triangle', null, 0.1);
   }
   if (m.lv >= MST_MAX) m.xp = 0;
@@ -1937,9 +1996,10 @@ $('loadout').addEventListener('click', e => {
 });
 function buildMaps() {
   const opts = [['rand', '무작위'], ...MATCH_MAPS.map(k => [k, MAP_NAMES[k]])];
-  $('mapPick').innerHTML = opts.map(([k, n]) => `<button class="chip ${G.mapPick === k ? 'on' : ''}" data-m="${k}">${n}</button>`).join('');
+  if (!$('mapPick').options.length) $('mapPick').innerHTML = opts.map(([k, n]) => `<option value="${k}">${n}</option>`).join('');
+  $('mapPick').value = opts.some(o => o[0] === G.mapPick) ? G.mapPick : 'rand';
 }
-$('mapPick').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; G.mapPick = b.dataset.m; save('nfps_map', G.mapPick); buildMaps(); });
+$('mapPick').addEventListener('change', () => { G.mapPick = $('mapPick').value; save('nfps_map', G.mapPick); });
 function buildQuests() {
   if (rollQuests()) {}
   $('quests').innerHTML = ECO.q.map(q => `<div class="q ${q.done ? 'done' : ''}"><span>${qText(q)}</span><b>${q.g}/${q.n}</b><em>+${QT[q.t].r}</em><i style="width:${Math.round(q.g / q.n * 100)}%"></i></div>`).join('');
@@ -1971,27 +2031,37 @@ function shopClick(e) {
 }
 // ---- 래핑 박스 ----
 let boxBusy = false;
-function openBox() {
-  if (boxBusy) return;
-  if (ECO.coin < PRICE_BOX) { $('shopMsg').textContent = `화폐가 ${PRICE_BOX - ECO.coin} 모자라요.`; return; }
-  boxBusy = true; ECO.coin -= PRICE_BOX;
-  const i = Math.floor(Math.random() * WRAPS.length), dup = ECO.wraps.includes(i);
-  if (dup) ECO.coin += BOX_DUP; else ECO.wraps.push(i);
-  saveEco(); renderShop();
+function playReveal(bg, name, note, glow, done) {
+  boxBusy = true;
   const ov = $('boxOv'), bx = $('lootBox');
   ov.classList.remove('reveal'); bx.className = 'lbox'; void bx.offsetWidth; bx.classList.add('shake');
-  $('lootSw').style.backgroundImage = `url(${WRAP_CV[i].toDataURL()})`; $('lootName').textContent = WRAPS[i].n;
-  $('lootNote').textContent = dup ? `이미 있어서 ${BOX_DUP} 돌려받았어요` : '새 래핑! 스킨 화면에서 씌울 수 있어요';
+  $('lootSw').style.background = bg; $('lootSw').style.backgroundSize = 'cover';
+  $('lootSw').style.boxShadow = `0 0 0 3px rgba(255,255,255,.85),0 0 ${glow ? 80 : 50}px ${glow || 'rgba(255,210,63,.7)'}`;
+  $('lootName').textContent = name; $('lootNote').textContent = note;
   ov.classList.remove('hide');
   audioInit();
   try { for (let k = 0; k < 6; k++) tn(220 + k * 60, 0.06, 0.12, 'square', null, k * 0.22); } catch (e) {}
   setTimeout(() => {
     bx.classList.add('gone'); ov.classList.add('reveal');
     try { tn(523, 0.15, 0.3, 'triangle'); tn(784, 0.2, 0.3, 'triangle', null, 0.08); tn(1046, 0.4, 0.3, 'triangle', null, 0.16); } catch (e) {}
-    questAdd('wrap', 1);
+    if (done) done();
   }, TEST ? 10 : 1500);
 }
-function closeBox() { if (!$('boxOv').classList.contains('reveal')) return; $('boxOv').classList.add('hide'); $('boxOv').classList.remove('reveal'); boxBusy = false; renderShop(); }
+function showPend() {
+  if (boxBusy || !PEND.length || G.mode !== 'menu') return;
+  const p = PEND.shift(), sk = SKINS[p.i]; if (!sk) return;
+  playReveal(skinBg(sk), sk.n + ' 스킨', `${WEAP[p.w].name} 숙련도 ${p.i} · 스킨 화면에서 바꿀 수 있어요`, sk.glow ? '#' + (sk.a >>> 0).toString(16).padStart(6, '0') : '');
+}
+function openBox() {
+  if (boxBusy) return;
+  if (ECO.coin < PRICE_BOX) { $('shopMsg').textContent = `화폐가 ${PRICE_BOX - ECO.coin} 모자라요.`; return; }
+  ECO.coin -= PRICE_BOX;
+  const i = Math.floor(Math.random() * WRAPS.length), dup = ECO.wraps.includes(i);
+  if (dup) ECO.coin += BOX_DUP; else ECO.wraps.push(i);
+  saveEco(); renderShop();
+  playReveal(`url(${WRAP_CV[i].toDataURL()}) center/cover`, WRAPS[i].n, dup ? `이미 있어서 ${BOX_DUP} 돌려받았어요` : '새 래핑! 스킨 화면에서 씌울 수 있어요', '', () => questAdd('wrap', 1));
+}
+function closeBox() { if (!$('boxOv').classList.contains('reveal')) return; $('boxOv').classList.add('hide'); $('boxOv').classList.remove('reveal'); boxBusy = false; if (!$('shopOv').classList.contains('hide')) renderShop(); setTimeout(showPend, 250); }
 $('bBox').onclick = openBox; $('bBoxOk').onclick = closeBox;
 $('shopW').addEventListener('click', shopClick); $('shopR').addEventListener('click', shopClick);
 $('bShop').onclick = () => openShop();
@@ -2026,8 +2096,7 @@ function renderSkins() {
   $('mStars').textContent = '★'.repeat(m.pr);
   $('mXp').style.width = (m.lv >= MST_MAX ? 100 : Math.min(100, m.xp / needXp(m.lv) * 100)) + '%';
   $('skinGrid').innerHTML = SKINS.map((sk, i) => {
-    const open = skinOpen(skW, i), c1 = sk.m ? hex(sk.m) : '#2a2f38', c2 = sk.a ? hex(sk.a) : '#b9c2cc';
-    const bg = sk.hue ? 'conic-gradient(#66ffcc,#6fa0ff,#ff7ad9,#ffd23f,#66ffcc)' : `linear-gradient(135deg,${c1} 50%,${c2} 50%)`;
+    const open = skinOpen(skW, i), c2 = sk.a ? hex(sk.a) : '#b9c2cc', bg = skinBg(sk);
     return `<button class="sk ${m.sk === i ? 'on' : ''} ${open ? '' : 'lock'}" data-i="${i}" aria-disabled="${!open}"><i style="background:${bg}${sk.glow ? `;box-shadow:0 0 12px ${sk.hue ? '#66ffcc' : c2}` : ''}"></i>${open ? sk.n : '숙련도 ' + i}</button>`;
   }).join('');
   $('auraGrid').innerHTML = AURAS.map((a, i) => {
@@ -2143,6 +2212,7 @@ function quitToMenu(msg) {
   $('menu').classList.remove('hide'); $('status').textContent = msg || ''; $('scope').style.display = 'none'; $('flash').style.opacity = 0;
   if (document.pointerLockElement) document.exitPointerLock();
   for (const m in VMODELS) VMODELS[m].visible = false;
+  setTimeout(showPend, 400);
 }
 $('pause').addEventListener('click', e => { if (e.target === $('pause')) lock(); });
 
@@ -2192,7 +2262,7 @@ function frame() {
 buildLoadout();
 addEventListener('pagehide', () => { if (mstDirty) saveMst(); });
 requestAnimationFrame(frame);
-window.NFPS = { eco: () => ECO, MAPS, MATCH_MAPS, questAdd, openShop, closeShop, pickMap, VMODELS, prevDrag, MS, NET, netLost, G, me, opp, K, pressed, WEAP, BOXES, lo, RT, STW, curST, REC, DR, POP, MST, mst, addXp, openSkins, closeSkins, setMap, hitTarget, drillStart, SKINS, startMatch, quitToMenu, claimHit, onNet, setMouse: v => { mouseL = v; if (v) me.fired = false; }, setMouseR: v => { mouseR = v; }, switchSlot, throwNade, wallNormal };
+window.NFPS = { PEND, showPend, eco: () => ECO, MAPS, MATCH_MAPS, questAdd, openShop, closeShop, pickMap, VMODELS, prevDrag, MS, NET, netLost, G, me, opp, K, pressed, WEAP, BOXES, lo, RT, STW, curST, REC, DR, POP, MST, mst, addXp, openSkins, closeSkins, setMap, hitTarget, drillStart, SKINS, startMatch, quitToMenu, claimHit, onNet, setMouse: v => { mouseL = v; if (v) me.fired = false; }, setMouseR: v => { mouseR = v; }, switchSlot, throwNade, wallNormal };
 }
 
 </script>
