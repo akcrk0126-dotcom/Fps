@@ -225,7 +225,7 @@ button.ghost:hover{color:var(--ink);background:none;border-color:transparent}
 #pracWin{margin-top:4px}.fold{width:100%;display:flex;justify-content:space-between;align-items:center;min-height:40px;font-size:14px;color:var(--dim)}.fold .car{transition:transform .15s}#pracBox .pbody{display:none;margin-top:6px}#pracBox.open .pbody{display:block}#pracBox.open .car,#bLog.open .car{transform:rotate(180deg)}#bLog{margin-top:8px}
 #setTabs{margin:4px 0 6px}#setOv [data-tab].toff{display:none}#setOv:not(.showmore) .srow.more{display:none}#bMoreSet{display:block;margin:6px auto 2px;font-size:12px;padding:5px 14px}
 #mapTag{position:absolute;left:50%;top:20%;transform:translateX(-50%);text-align:center;font-size:clamp(30px,6vw,56px);font-weight:900;letter-spacing:.04em;pointer-events:none;opacity:0;transition:opacity .4s}#mapTag small{display:block;font-size:13px;font-weight:600;color:var(--dim);letter-spacing:.2em}#mapTag.on{opacity:1}
-#feed{position:absolute;right:14px;top:10px;text-align:right;font-size:13px}#feed .kf{display:flex;justify-content:flex-end;align-items:center;gap:7px;margin-bottom:3px}#feed .kf b{font-weight:800}#feed .kf small{font-size:11px;opacity:.85}#feed .wic svg{display:block;height:15px;width:45px;fill:#e9ecf0}.wic svg{display:block;fill:currentColor}#wlist .wic{opacity:.7}#wlist .wnm{flex:1;margin-left:10px}#wlist .wic svg{width:42px;height:14px}.ostats .wic svg{width:48px;height:16px;margin:2px auto 0}#feed .hs{width:11px;height:11px;border-radius:50%;border:2px solid var(--acc);box-sizing:border-box;display:inline-block}
+#feed{position:absolute;right:14px;top:10px;text-align:right;font-size:13px}#feed .kf{display:flex;justify-content:flex-end;align-items:center;gap:7px;margin-bottom:3px}#feed .kf b{font-weight:800}#feed .kf.mk{background:rgba(255,255,255,.14);border-radius:6px;padding:2px 8px}#top{transform:translateX(-50%) scale(var(--hs,1));transform-origin:top center}#feed{transform:scale(var(--hs,1));transform-origin:top right}#hpbox{transform:scale(var(--hs,1));transform-origin:bottom left}#wbox{transform:scale(var(--hs,1));transform-origin:bottom right}#feed .kf small{font-size:11px;opacity:.85}#feed .wic svg{display:block;height:15px;width:45px;fill:#e9ecf0}.wic svg{display:block;fill:currentColor}#wlist .wic{opacity:.7}#wlist .wnm{flex:1;margin-left:10px}#wlist .wic svg{width:42px;height:14px}.ostats .wic svg{width:48px;height:16px;margin:2px auto 0}#feed .hs{width:11px;height:11px;border-radius:50%;border:2px solid var(--acc);box-sizing:border-box;display:inline-block}
 #otmark{position:absolute;width:0;height:0;display:none}
 #otmark i{position:absolute;left:-9px;top:-9px;width:18px;height:18px;border:3px solid var(--op);transform:rotate(45deg);box-shadow:0 0 8px var(--op)}
 #otmark b{position:absolute;left:-30px;top:12px;width:60px;text-align:center;font-size:12px;color:var(--op)}
@@ -332,6 +332,7 @@ button.ghost:hover{color:var(--ink);background:none;border-color:transparent}
     <div class="srow more" data-tab="snd"><label>킬 소리</label><div class="seg s3" id="ksSeg"><button data-s="0">기본</button><button data-s="1">짧게</button><button data-s="2">끄기</button></div><span></span></div>
     <div class="srow more" data-tab="ctl"><label>헤드 연습</label><div class="seg" id="hoSeg"><button data-h="1">켜기</button><button data-h="0">끄기</button></div><span></span></div>
     <div class="srow" data-tab="scr"><label for="cszIn">조준점 크기</label><input id="cszIn" type="range" min="50" max="200" step="10" value="100"><span id="cszV">100</span></div>
+    <div class="srow more" data-tab="scr"><label>화면 크기</label><div class="seg s3" id="hsSeg"><button data-s="0.85">작게</button><button data-s="1">보통</button><button data-s="1.2">크게</button></div><span></span></div>
     <div class="srow more" data-tab="scr"><label>피해 숫자</label><div class="seg" id="dnSeg"><button data-n="1">켜기</button><button data-n="0">끄기</button></div><span></span></div>
     <div class="srow more" data-tab="ctl"><label>상하 반전</label><div class="seg" id="iySeg"><button data-y="1">켜기</button><button data-y="0">끄기</button></div><span></span></div>
     <div class="srow more" data-tab="scr"><label>들고 있는 무기</label><div class="seg" id="vmSeg"><button data-v="0">보이기</button><button data-v="1">숨기기</button></div><span></span></div>
@@ -1494,7 +1495,7 @@ const WICON = {ar: '<path d="M2 6h6V5h22V4h3v2h13v2H33v1h-5l-2 5h-4l1-5h-5v3h-3V
 const wIconHtml = w => `<span class="wic" aria-hidden="true"><svg viewBox="0 0 48 16">${WICON[w] || ''}</svg></span>`;
 function wIcon(w) { const d = document.createElement('span'); d.className = 'wic'; d.setAttribute('role', 'img'); d.setAttribute('aria-label', WEAP[w] ? WEAP[w].name : ''); d.title = WEAP[w] ? WEAP[w].name : ''; if (WICON[w]) d.innerHTML = '<svg viewBox="0 0 48 16" aria-hidden="true">' + WICON[w] + '</svg>'; else d.textContent = '·'; return d; } // 킬 알림 무기 그림
 function killFeed(k, mine) {
-  const d = document.createElement('div'); d.className = 'kf'; d.style.color = mine ? 'var(--me)' : 'var(--op)';
+  const d = document.createElement('div'); d.className = mine ? 'kf mk' : 'kf'; d.style.color = mine ? 'var(--me)' : 'var(--op)';
   const nm = t => { const b = document.createElement('b'); b.textContent = t; return b; }, myN = G.nick || '나';
   const kn = k.k === G.idx ? myN : oppName(), vn = k.v === G.idx ? myN : oppName();
   if (k.k === k.v) d.append(wIcon(k.w || 'frag'), nm(vn));
@@ -1725,7 +1726,7 @@ function resetSettings() {
   sg('devSeg', '[data-d="pad"]'); sl('sens', 1.8); sg('devSeg', '[data-d="mouse"]'); sl('sens', 1);
   sl('scopeIn', 0.8); sl('fovIn', 90); sl('volIn', 100); sl('stepIn', 100); sl('briIn', 100); sl('shakeIn', 100); sl('cszIn', 100); sl('gunIn', 100); sg('iaSeg', '[data-a="0"]'); sg('iySeg', '[data-y="0"]'); sg('vmSeg', '[data-v="0"]'); sg('hmSeg', '[data-v="0"]');
   sg('opcSeg', '[data-c="red"]'); sg('kcSeg', '[data-k="1"]'); sg('gfxSeg', '[data-q="mid"]'); sg('fpsSeg', '[data-f="0"]');
-  sg('ccSeg', '[data-c="0"]'); sg('ksSeg', '[data-s="0"]'); sg('hoSeg', '[data-h="0"]'); sg('dnSeg', '[data-n="1"]'); sg('tsSeg', '[data-s="1"]');
+  sg('ccSeg', '[data-c="0"]'); sg('ksSeg', '[data-s="0"]'); sg('hoSeg', '[data-h="0"]'); sg('dnSeg', '[data-n="1"]'); sg('hsSeg', '[data-s="1"]'); sg('tsSeg', '[data-s="1"]');
   const c0 = $('crossGrid').querySelector('[data-i="0"]'); if (c0) c0.click();
 }
 $('bSetReset').onclick = () => {
@@ -1791,6 +1792,11 @@ iaUi();
 G.dmgNum = load('nfps_dn', 1) ? 1 : 0;
 function dnUi() { for (const b of $('dnSeg').children) b.classList.toggle('on', +b.dataset.n === G.dmgNum); }
 for (const b of $('dnSeg').children) b.onclick = () => { G.dmgNum = +b.dataset.n; save('nfps_dn', G.dmgNum); dnUi(); if (!G.dmgNum) dmgT = 0; };
+// 화면 크기: 점수판·킬 알림·체력·무기 칸 크기 (작게/보통/크게)
+G.hudS = [0.85, 1, 1.2].includes(+load('nfps_hs', 1)) ? +load('nfps_hs', 1) : 1;
+function hsUi() { $('hud').style.setProperty('--hs', G.hudS); for (const b of $('hsSeg').children) b.classList.toggle('on', +b.dataset.s === G.hudS); }
+for (const b of $('hsSeg').children) b.onclick = () => { G.hudS = +b.dataset.s; save('nfps_hs', G.hudS); hsUi(); };
+hsUi();
 dnUi();
 G.killSnd = load('nfps_ks', 0) | 0; if (!(G.killSnd >= 0 && G.killSnd <= 2)) G.killSnd = 0;
 function ksUi() { for (const b of $('ksSeg').children) b.classList.toggle('on', +b.dataset.s === G.killSnd); }
