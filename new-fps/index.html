@@ -222,7 +222,7 @@ button.ghost:hover{color:var(--ink);background:none;border-color:transparent}
 #shareRow{display:grid;grid-template-columns:1fr auto auto;gap:6px;margin-top:10px}#shareIn{min-width:0;padding:6px 8px;font:inherit;font-size:12px;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:8px;color:var(--ink)}
 #rlRing{position:absolute;left:50%;top:50%;width:44px;height:44px;transform:translate(-50%,-50%) rotate(-90deg);pointer-events:none}#rlRing.hide{display:none}
 #rlRing circle{fill:none;stroke-width:3}#rlRing .bg{stroke:rgba(0,0,0,.45)}#rlRing .fg{stroke:var(--acc);stroke-linecap:round}
-#pracWin{margin-top:4px}
+#pracWin{margin-top:4px}.fold{width:100%;display:flex;justify-content:space-between;align-items:center;min-height:40px;font-size:14px;color:var(--dim)}.fold .car{transition:transform .15s}#pracBox .pbody{display:none;margin-top:6px}#pracBox.open .pbody{display:block}#pracBox.open .car{transform:rotate(180deg)}
 #setTabs{margin:4px 0 6px}#setOv [data-tab].toff{display:none}#setOv:not(.showmore) .srow.more{display:none}#bMoreSet{display:block;margin:6px auto 2px;font-size:12px;padding:5px 14px}
 #mapTag{position:absolute;left:50%;top:20%;transform:translateX(-50%);text-align:center;font-size:clamp(30px,6vw,56px);font-weight:900;letter-spacing:.04em;pointer-events:none;opacity:0;transition:opacity .4s}#mapTag small{display:block;font-size:13px;font-weight:600;color:var(--dim);letter-spacing:.2em}#mapTag.on{opacity:1}
 #feed{position:absolute;right:14px;top:10px;text-align:right;font-size:13px}
@@ -267,9 +267,9 @@ button.ghost:hover{color:var(--ink);background:none;border-color:transparent}
         <div id="status"></div>
       </div>
       <div class="col">
-        <div><div class="lbl">닉네임</div><input type="text" id="nickIn" maxlength="10" placeholder="닉네임" aria-label="닉네임" autocomplete="off"></div>
-        <div><div class="lbl">맵</div><select id="mapPick" aria-label="맵"></select><canvas id="mapPrev" width="320" height="168"></canvas></div>
-        <div><div class="lbl">연습 상대</div><select id="botPick" aria-label="연습 상대"><option value="off">허수아비</option><option value="easy">봇 쉬움</option><option value="normal">봇 보통</option><option value="hard">봇 어려움</option><option value="insane">봇 매우 어려움</option></select><select id="botWPick" aria-label="봇 무기"><option value="rnd">봇 무기 무작위</option><option value="ar">돌격소총</option><option value="smg">기관단총</option><option value="sg">샷건</option><option value="sr">저격총</option></select><select id="pracWin" aria-label="연습 판 길이"><option value="5">연습 5선승</option><option value="3">연습 3선승</option></select><div id="botRec"></div></div>
+        <div><input type="text" id="nickIn" maxlength="10" placeholder="닉네임" aria-label="닉네임" autocomplete="off"></div>
+        <div><select id="mapPick" aria-label="맵"></select><canvas id="mapPrev" width="320" height="168"></canvas></div>
+        <div id="pracBox"><button class="fold" id="pracFold" aria-expanded="false"><span id="pracSum">연습 상대</span><span class="car">▾</span></button><div class="pbody"><select id="botPick" aria-label="연습 상대"><option value="off">허수아비</option><option value="easy">봇 쉬움</option><option value="normal">봇 보통</option><option value="hard">봇 어려움</option><option value="insane">봇 매우 어려움</option></select><select id="botWPick" aria-label="봇 무기"><option value="rnd">봇 무기 무작위</option><option value="ar">돌격소총</option><option value="smg">기관단총</option><option value="sg">샷건</option><option value="sr">저격총</option></select><select id="pracWin" aria-label="연습 판 길이"><option value="5">연습 5선승</option><option value="3">연습 3선승</option></select></div><div id="botRec"></div></div>
         <div class="slots" id="loadout"></div>
         <div><div class="mtabs" id="mTabs"><button data-m="q">오늘의 퀘스트<span class="evt hide" id="evtTag">주말 2배</span></button><button data-m="s">전적</button></div><div class="qlist" id="quests" data-m="q"></div><div class="strow" id="stRow" data-m="s"></div></div>
         <div class="icons"><button class="ghost" id="bSet" title="설정" aria-label="설정"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button><button class="ghost" id="bKeys" title="조작키" aria-label="조작키"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg></button><button class="ghost" id="bHist" title="최근 기록" aria-label="최근 기록"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></button></div>
@@ -1632,7 +1632,7 @@ $('bMenu').onclick = () => quitToMenu('');
 // 한 판 더: 연습은 바로, 온라인은 둘 다 누르면 시작 (같은 무기 그대로)
 const BOT_ORDER = ['easy', 'normal', 'hard', 'insane'];
 const nextLv = () => { const i = BOT_ORDER.indexOf(G.botPick); return i >= 0 && i < BOT_ORDER.length - 1 ? BOT_ORDER[i + 1] : null; };
-$('bHarder').onclick = () => { const n = nextLv(); if (G.mode !== 'practice' || !n) return; G.botPick = n; save('nfps_bot', n); $('botPick').value = n; botRecUi(); botWUi(); startMatch('practice', true, pickMap()); };
+$('bHarder').onclick = () => { const n = nextLv(); if (G.mode !== 'practice' || !n) return; G.botPick = n; save('nfps_bot', n); $('botPick').value = n; pracSum(); botRecUi(); botWUi(); startMatch('practice', true, pickMap()); };
 addEventListener('keydown', e => { if (e.key !== 'Enter' || e.repeat || $('over').classList.contains('hide')) return; const tg = e.target; if (tg && (tg.tagName === 'INPUT' || tg.tagName === 'SELECT' || tg.tagName === 'TEXTAREA' || tg.tagName === 'BUTTON')) return; const b = $('bAgain'); if (!b.classList.contains('hide') && !b.disabled) { e.preventDefault(); b.click(); } });
 const nextMapK = () => MATCH_MAPS[(Math.max(0, MATCH_MAPS.indexOf(G.map)) + 1) % MATCH_MAPS.length];
 $('bNextMap').onclick = () => { if (G.mode !== 'practice') return; startMatch('practice', true, nextMapK()); };
@@ -2848,7 +2848,11 @@ if (!BOT_LV[G.botPick] && G.botPick !== 'off') G.botPick = 'normal';
 $('botPick').value = G.botPick;
 $('botPick').addEventListener('change', () => { G.botPick = $('botPick').value; save('nfps_bot', G.botPick); botRecUi(); botWUi(); });
 G.pracWin = load('nfps_pw', 5) === 3 ? 3 : 5; $('pracWin').value = String(G.pracWin);
-$('pracWin').addEventListener('change', () => { G.pracWin = $('pracWin').value === '3' ? 3 : 5; save('nfps_pw', G.pracWin); });
+$('pracWin').addEventListener('change', () => { G.pracWin = $('pracWin').value === '3' ? 3 : 5; save('nfps_pw', G.pracWin); pracSum(); });
+function pracSum() { const t = id => { const e = $(id); return e.options[e.selectedIndex] ? e.options[e.selectedIndex].text : ''; }; $('pracSum').textContent = '연습 상대 · ' + t('botPick') + ' · ' + G.pracWin + '선승'; } // 접힌 연습 설정 한 줄 요약
+for (const id of ['botPick', 'botWPick']) $(id).addEventListener('change', pracSum);
+$('pracFold').onclick = () => { const o = $('pracBox').classList.toggle('open'); $('pracFold').setAttribute('aria-expanded', o); };
+pracSum();
 G.botW = load('nfps_botw', 'rnd'); if (!BOT_W[G.botW]) G.botW = 'rnd';
 function botWUi() { $('botWPick').value = G.botW; $('botWPick').classList.toggle('hide', G.botPick === 'off'); }
 $('botWPick').addEventListener('change', () => { G.botW = $('botWPick').value; save('nfps_botw', G.botW); });
