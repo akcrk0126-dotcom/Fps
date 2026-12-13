@@ -271,7 +271,7 @@ button.ghost:hover{color:var(--ink);background:none;border-color:transparent}
         <div id="pracBox"><button class="fold" id="pracFold" aria-expanded="false"><span id="pracSum">연습 상대</span><span class="car">▾</span></button><div class="pbody"><select id="botPick" aria-label="연습 상대"><option value="off">허수아비</option><option value="easy">봇 쉬움</option><option value="normal">봇 보통</option><option value="hard">봇 어려움</option><option value="insane">봇 매우 어려움</option></select><select id="botWPick" aria-label="봇 무기"><option value="rnd">봇 무기 무작위</option><option value="ar">돌격소총</option><option value="smg">기관단총</option><option value="sg">샷건</option><option value="sr">저격총</option></select><select id="pracWin" aria-label="연습 판 길이"><option value="5">연습 5선승</option><option value="3">연습 3선승</option></select></div><div id="botRec"></div></div>
         <div class="slots" id="loadout"></div>
         <div><div class="mtabs" id="mTabs"><button data-m="q">오늘의 퀘스트<span class="evt hide" id="evtTag">주말 2배</span></button><button data-m="s">전적</button></div><div class="qlist" id="quests" data-m="q"></div><div class="strow" id="stRow" data-m="s"></div></div>
-        <div class="icons"><button class="ghost" id="bSet" title="설정" aria-label="설정"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button><button class="ghost" id="bKeys" title="조작키" aria-label="조작키"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg></button><button class="ghost" id="bHist" title="최근 기록" aria-label="최근 기록"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></button></div>
+        <div class="icons"><button class="ghost" id="bSet" title="설정" aria-label="설정"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button><button class="ghost" id="bKeys" title="조작키" aria-label="조작키"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg></button><button class="ghost" id="bHist" title="최근 기록" aria-label="최근 기록"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></button><button class="ghost" id="bNetTest" title="연결 테스트" aria-label="연결 테스트"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8.5a15 15 0 0 1 20 0M5 12a10 10 0 0 1 14 0M8.5 15.5a5 5 0 0 1 7 0M12 19h.01"/></svg></button></div>
         <p id="frameNote" class="note hide">이 미리보기에선 온라인이 막혀 있어요. 웹사이트 주소로 열어 주세요.</p>
         <p id="touchNote" class="note hide">아직 PC 전용이에요.</p>
       </div>
@@ -2756,6 +2756,21 @@ function netAvailable() {
   if (!window.RTCPeerConnection) { $('status').textContent = '이 화면에서는 온라인 연결(WebRTC)이 막혀 있어요. 파일을 웹사이트(예: GitHub Pages)에 올려서 열어야 해요.'; return false; }
   return true;
 }
+// 연결 테스트: 연결 서버에 닿는지, 바깥 주소(STUN)를 받는지
+let netTesting = false;
+async function netTest() {
+  if (netTesting) return; const st = $('status');
+  if (!window.Peer) { st.textContent = '온라인 연결 라이브러리를 불러오지 못했어요. 이 와이파이에서 막혔을 수 있어요.'; return 'nolib'; }
+  if (!window.RTCPeerConnection) { st.textContent = '이 화면에서는 온라인 연결(WebRTC)이 막혀 있어요.'; return 'nortc'; }
+  if (NET.peer || G.mode !== 'menu') { st.textContent = '방에 들어가 있지 않을 때 테스트할 수 있어요.'; return 'busy'; }
+  netTesting = true; $('bNetTest').disabled = true; st.textContent = '연결 확인하는 중…';
+  const sig = await new Promise(res => { let p, done = false; const fin = v => { if (done) return; done = true; clearTimeout(t); try { p && p.destroy(); } catch (e) {} res(v); }; const t = setTimeout(() => fin(false), 8000); try { p = new Peer(peerOpts()); p.on('open', () => fin(true)); p.on('error', () => fin(false)); } catch (e) { fin(false); } });
+  const out = await new Promise(res => { let pc, done = false; const fin = v => { if (done) return; done = true; clearTimeout(t); try { pc && pc.close(); } catch (e) {} res(v); }; const t = setTimeout(() => fin(false), 5000);
+    try { pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] }); pc.createDataChannel('t'); pc.onicecandidate = e => { if (!e.candidate) fin(false); else if (/ typ srflx/.test(e.candidate.candidate)) fin(true); }; pc.createOffer().then(o => pc.setLocalDescription(o)).catch(() => fin(false)); } catch (e) { fin(false); } });
+  netTesting = false; $('bNetTest').disabled = false;
+  st.textContent = !sig ? '연결 서버에 못 닿아요. 이 와이파이에서는 온라인이 안 될 거예요.' : !out ? '연결 서버는 돼요. 바깥 연결이 막혀서 같은 와이파이끼리만 될 수도 있어요.' : '연결돼요. 대부분 될 거예요. 그래도 막힌 와이파이끼리는 안 될 수 있어요.';
+  return !sig ? 'nosig' : !out ? 'nostun' : 'ok';
+}
 function closeNet() {
   clearTimeout(joinTo); const c = NET.conn, p = NET.peer; NET.conn = NET.peer = null; // 먼저 비워서 끊김 처리가 다시 안 돌게
   try { c && c.close(); } catch (e) {} try { p && p.destroy(); } catch (e) {}
@@ -3067,6 +3082,7 @@ $('bPrac').onclick = () => { audioInit(); closeNet(); startMatch('practice', tru
 $('bRange').onclick = () => { audioInit(); closeNet(); startMatch('range', true); };
 $('bRestart').onclick = () => { if (G.mode !== 'practice' && G.mode !== 'range') return; const m = G.mode; $('pause').classList.add('hide'); if (m === 'range') startMatch('range', true); else startMatch('practice', true, G.map); lock(); };
 $('bCancel').onclick = () => { closeNet(); $('lobby').classList.add('hide'); $('menu').classList.remove('hide'); };
+$('bNetTest').onclick = () => netTest();
 $('bKeys').onclick = () => $('keysOv').classList.remove('hide');
 $('bHist').onclick = () => { histUi(); $('histOv').classList.remove('hide'); };
 $('bHistX').onclick = () => $('histOv').classList.add('hide');
@@ -3309,7 +3325,7 @@ function frame() {
 buildLoadout();
 addEventListener('pagehide', () => { if (mstDirty) saveMst(); });
 requestAnimationFrame(frame);
-window.NFPS = { SLOW, slowStep, slowUi, achOk, AA_ON, mergeBoxes, matCache, ACH, ACHV, achCheck, introUi, coinUi, revealSkip: () => revealNow && revealNow(), qLeftTxt, qLeftUi, buildQuests, RM_N, killFeed, WICON, skTabSet, shopTab, mTab, onKill, nextMapK, CH, CHB, chStart, chEnd, MENU_V, menuMap, cdn: () => CDN, shareCode, loadShare, setTab, BEST, killSnd, MS_: MS, boardStep, TSPD, CROSS_COL, FX, SMOKES, burst, smokeCloud, HOLES, BST, addHole, resetSettings, RM, isWeekend, qReward, HIST, hemi, sun, LH, LOW_HP, QC, qcToggle, qcSend, oppName, nameTag, winFx, OPC, KB, KB_DEF, vcode, kbSet, mapPrev, renderer, FPSC, meMesh, panTo, rerollQuest, tryWeapon, endTrial, oppSteps, BOT, BOT_LV, ST, statsUi, curSens, botThink, botGrid, PEND, showPend, eco: () => ECO, MAPS, MATCH_MAPS, questAdd, openShop, closeShop, pickMap, VMODELS, prevDrag, MS, NET, netLost, G, me, opp, K, pressed, WEAP, BOXES, lo, RT, STW, curST, REC, DR, POP, MST, mst, addXp, openSkins, closeSkins, setMap, hitTarget, drillStart, SKINS, startMatch, quitToMenu, claimHit, onNet, setMouse: v => { mouseL = v; if (v) me.fired = false; }, setMouseR: v => { mouseR = v; }, switchSlot, throwNade, wallNormal };
+window.NFPS = { netTest, SLOW, slowStep, slowUi, achOk, AA_ON, mergeBoxes, matCache, ACH, ACHV, achCheck, introUi, coinUi, revealSkip: () => revealNow && revealNow(), qLeftTxt, qLeftUi, buildQuests, RM_N, killFeed, WICON, skTabSet, shopTab, mTab, onKill, nextMapK, CH, CHB, chStart, chEnd, MENU_V, menuMap, cdn: () => CDN, shareCode, loadShare, setTab, BEST, killSnd, MS_: MS, boardStep, TSPD, CROSS_COL, FX, SMOKES, burst, smokeCloud, HOLES, BST, addHole, resetSettings, RM, isWeekend, qReward, HIST, hemi, sun, LH, LOW_HP, QC, qcToggle, qcSend, oppName, nameTag, winFx, OPC, KB, KB_DEF, vcode, kbSet, mapPrev, renderer, FPSC, meMesh, panTo, rerollQuest, tryWeapon, endTrial, oppSteps, BOT, BOT_LV, ST, statsUi, curSens, botThink, botGrid, PEND, showPend, eco: () => ECO, MAPS, MATCH_MAPS, questAdd, openShop, closeShop, pickMap, VMODELS, prevDrag, MS, NET, netLost, G, me, opp, K, pressed, WEAP, BOXES, lo, RT, STW, curST, REC, DR, POP, MST, mst, addXp, openSkins, closeSkins, setMap, hitTarget, drillStart, SKINS, startMatch, quitToMenu, claimHit, onNet, setMouse: v => { mouseL = v; if (v) me.fired = false; }, setMouseR: v => { mouseR = v; }, switchSlot, throwNade, wallNormal };
 }
 
 </script>
