@@ -115,7 +115,7 @@ button.ghost:hover{color:var(--ink);background:none;border-color:transparent}
 #board .br{display:flex;justify-content:space-between;gap:24px;font-size:14px;padding:3px 0;border-top:1px solid var(--line)}#board .br span{color:var(--dim)}
 .kb{display:grid;grid-template-columns:1fr auto;gap:6px 14px;align-items:center;font-size:14px;color:var(--dim);margin-top:6px}.kb button{min-width:84px;min-height:30px;padding:3px 10px;font-weight:800}.kb button.wait{border-color:var(--acc);color:var(--acc)}.kb .fx{justify-self:end;color:var(--ink);font-weight:800;padding-right:10px}
 #setOv,#keysOv{z-index:30}
-#introOv .keys{grid-template-columns:auto 1fr;font-size:15px}
+#introOv{z-index:31}#introOv .keys{grid-template-columns:auto 1fr;font-size:15px}
 #nickIn{width:100%}
 #qcBox{position:absolute;left:50%;bottom:120px;transform:translateX(-50%);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:14px;display:grid;gap:4px;text-shadow:none}
 #qcBox kbd{font:inherit;font-weight:800;color:var(--acc);margin-right:8px}
@@ -218,7 +218,7 @@ button.ghost:hover{color:var(--ink);background:none;border-color:transparent}
 #slotsHud span.on{background:var(--acc);color:#151100}
 #banner{position:absolute;left:50%;top:32%;transform:translate(-50%,-50%);text-align:center;font-size:clamp(28px,5vw,46px);white-space:nowrap}
 #banner small{display:block;font-size:16px;color:var(--dim)}
-#pauseInfo{font-size:13px;color:var(--dim);margin:-4px 0 12px;font-variant-numeric:tabular-nums}
+#slowTip{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;font-weight:700;color:#e8b84a;background:rgba(232,184,74,.08);border:1px solid rgba(232,184,74,.3);border-radius:12px;padding:6px 6px 6px 12px;margin:0 0 12px}#slowTip button{min-height:36px;font-size:13px}#pauseInfo{font-size:13px;color:var(--dim);margin:-4px 0 12px;font-variant-numeric:tabular-nums}
 #shareRow{display:grid;grid-template-columns:1fr auto auto;gap:6px;margin-top:10px}#shareIn{min-width:0;padding:6px 8px;font:inherit;font-size:12px;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:8px;color:var(--ink)}
 #rlRing{position:absolute;left:50%;top:50%;width:44px;height:44px;transform:translate(-50%,-50%) rotate(-90deg);pointer-events:none}#rlRing.hide{display:none}
 #rlRing circle{fill:none;stroke-width:3}#rlRing .bg{stroke:rgba(0,0,0,.45)}#rlRing .fg{stroke:var(--acc);stroke-linecap:round}
@@ -392,6 +392,7 @@ button.ghost:hover{color:var(--ink);background:none;border-color:transparent}
     <h1 id="pauseTitle">일시정지</h1>
     <p class="sub" id="pauseSub">화면을 클릭하면 계속해요.</p>
     <div id="pauseInfo"></div>
+    <div id="slowTip" class="hide"><span id="slowTxt">화면이 느려요</span><button class="ghost" id="bSlowLow">그래픽 낮음으로</button></div>
     <div class="row"><button class="pri" id="bResume">계속하기</button><button class="ghost ico" id="bSet2" title="설정" aria-label="설정"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button><button class="ghost ico" id="bKeys2" title="조작키" aria-label="조작키"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg></button><button id="bRestart" class="hide">다시 시작</button><button id="bResetStats" class="hide">기록 지우기</button><button id="bQuit">나가기</button></div>
   </div>
 </div>
@@ -560,9 +561,11 @@ function botRecUi() {
 const ACH = [['k1', '첫 킬', '친구 판에서 첫 킬'], ['hs', '첫 헤드샷', '친구 판에서 헤드샷 킬'], ['back', '뒤치기', '친구 판에서 칼 뒤찌르기 킬'], ['w1', '첫 승리', '친구 판 첫 승리'], ['ace', '완승', '상대에게 한 라운드도 안 주고 승리'], ['melee', '근접 5종', '칼·도끼·망치·너클·카타나로 각각 킬'], ['far', '50m', '50m 넘는 거리에서 킬'], ['k100', '100킬', '친구 판 킬 100번'], ['max', '숙련도 MAX', '무기 하나 숙련도 MAX']];
 const ACHV = (() => { const v = load('nfps_ach', {}); const o = {}; if (v && typeof v === 'object') for (const [id] of ACH) if (v[id]) o[id] = +v[id] || 1; return o; })();
 const MELEE5 = ['knife', 'axe', 'hammer', 'knuck', 'katana'];
+function achOk(ev) {
+  return { k1: ST.k >= 1, hs: !!ev.hs, back: !!ev.back, w1: ST.w >= 1, ace: !!ev.ace, melee: MELEE5.every(w => (ST.kw[w] | 0) > 0), far: ST.far >= 50, k100: ST.k >= 100, max: Object.keys(MST).some(w => WEAP[w] && MST[w] && MST[w].lv >= MST_MAX) };
+}
 function achCheck(ev) {
-  ev = ev || {};
-  const ok = { k1: ST.k >= 1, hs: !!ev.hs, back: !!ev.back, w1: ST.w >= 1, ace: !!ev.ace, melee: MELEE5.every(w => (ST.kw[w] | 0) > 0), far: ST.far >= 50, k100: ST.k >= 100, max: Object.keys(MST).some(w => WEAP[w] && MST[w] && MST[w].lv >= MST_MAX) };
+  const ok = achOk(ev || {});
   const got = ACH.filter(([id]) => ok[id] && !ACHV[id]);
   if (!got.length) return [];
   for (const [id, n] of got) { ACHV[id] = Date.now(); addFeed('배지 · ' + n, 'var(--acc)'); }
@@ -1287,6 +1290,8 @@ function addXp(w, amt) {
   }
   if (m.lv >= MST_MAX) { m.xp = 0; achCheck(); }
 }
+// 업데이트 전에 이미 채운 배지는 켤 때 조용히 표시
+(function achSync() { const ok = achOk({}); let ch = false; for (const [id] of ACH) if (ok[id] && !ACHV[id]) { ACHV[id] = Date.now(); ch = true; } if (ch) { save('nfps_ach', ACHV); statsUi(); } })();
 function saveMst() { save('nfps_mst', MST); mstDirty = false; }
 // 래핑: 몸체(m)에 무늬를 씌움. 몸체가 없는 너클은 장식(a)에
 function applyWrap(g, wi) {
@@ -1677,7 +1682,7 @@ document.addEventListener('pointerlockchange', () => {
   if (G.mode !== 'menu' && G.phase !== 'over') $('pause').classList.toggle('hide', locked);
   $('bResetStats').classList.toggle('hide', G.mode !== 'range');
   $('bRestart').classList.toggle('hide', G.mode !== 'range' && G.mode !== 'practice');
-  if (!locked) { const my = G.idx, sc = G.score || [0, 0]; $('pauseInfo').textContent = G.mode === 'range' ? '사격장' : G.mode === 'menu' ? '' : `${sc[my]} : ${sc[1 - my]} · ${MAP_NAMES[G.map] || ''} · ${G.round || 1}라운드 · vs ${oppName()}`; }
+  if (!locked) { if (typeof slowUi === 'function') slowUi(); const my = G.idx, sc = G.score || [0, 0]; $('pauseInfo').textContent = G.mode === 'range' ? '사격장' : G.mode === 'menu' ? '' : `${sc[my]} : ${sc[1 - my]} · ${MAP_NAMES[G.map] || ''} · ${G.round || 1}라운드 · vs ${oppName()}`; }
   if (!locked) { mouseL = mouseR = false; } else closeSet();
 });
 function lock() {
@@ -3068,7 +3073,7 @@ $('bHistX').onclick = () => $('histOv').classList.add('hide');
 $('histOv').addEventListener('click', e => { if (e.target === $('histOv')) $('histOv').classList.add('hide'); });
 $('bKeys2').onclick = () => $('keysOv').classList.remove('hide');
 introUi(); if (!load('nfps_seen', 0)) $('introOv').classList.remove('hide');
-$('bIntroAgain').onclick = () => { introUi(); $('keysOv').classList.add('hide'); $('introOv').classList.remove('hide'); };
+$('bIntroAgain').onclick = () => { closeKeys(); introUi(); $('introOv').classList.remove('hide'); };
 $('bIntro').onclick = () => { $('introOv').classList.add('hide'); save('nfps_seen', 1); };
 function closeKeys() { $('keysOv').classList.add('hide'); if (kbWait) { kbWait = null; $('kbNote').textContent = '바꿀 키를 누르고 새 키를 눌러요'; kbUi(); } }
 $('bKeysX').onclick = closeKeys;
@@ -3233,9 +3238,22 @@ $('pause').addEventListener('click', e => { if (e.target === $('pause')) lock();
 
 // ================= 메인 루프 =================
 let last = now(), menuSpin = 0; const FPSC = { n: 0, t: 0, p: now() };
+// 판 중 5초 넘게 초당 40장 아래면 한 번만 그래픽 낮춤 제안
+const SLOW = { n: 0, t: 0, p: now(), bad: 0, asked: !!load('nfps_slow', 0), show: false };
+function slowStep(t) {
+  if (G.mode === 'menu' || G.phase !== 'live' || G.gfx === 'low' || SLOW.asked || !locked && !TEST) { SLOW.p = t; return; }
+  const ft = t - SLOW.p; SLOW.p = t;
+  if (ft > 0.25) { SLOW.n = 0; SLOW.t = 0; return; }
+  SLOW.n++; SLOW.t += ft;
+  if (SLOW.t >= 1) { SLOW.bad = SLOW.n / SLOW.t < 40 ? SLOW.bad + 1 : 0; SLOW.n = 0; SLOW.t = 0; if (SLOW.bad >= 5) slowHit(); }
+}
+function slowHit() { SLOW.asked = true; SLOW.show = true; save('nfps_slow', 1); addFeed('화면이 느려요 · Esc에서 그래픽 낮출 수 있어요', 'var(--acc)'); }
+function slowUi() { $('slowTip').classList.toggle('hide', !SLOW.show); }
+$('bSlowLow').onclick = () => { G.gfx = 'low'; save('nfps_gfx', 'low'); gfxApply(); gfxUi(); SLOW.show = false; $('slowTxt').textContent = '바꿨어요 · 새로고침하면 더 빨라져요'; $('bSlowLow').classList.add('hide'); };
 function frame() {
   requestAnimationFrame(frame);
   const t = now(); let dt = Math.min(0.05, t - last); last = t;
+  slowStep(t);
   if (G.showFps) { FPSC.n++; FPSC.t += t - FPSC.p; FPSC.p = t; if (FPSC.t >= 0.5) { $('fpsTag').textContent = Math.round(FPSC.n / FPSC.t) + ' FPS'; FPSC.n = 0; FPSC.t = 0; } } else FPSC.p = t;
   if ((G.mode === 'practice' && G.phase !== 'over' || G.mode === 'range' && (DR.on || CH.on)) && (TEST ? G.testPause : !locked)) dt = 0; // 연습은 일시정지하면 봇과 시간이 멈춰요
   boardStep(); if (mapTagT > 0) { mapTagT -= dt; if (mapTagT <= 0 || G.mode === 'menu') { mapTagT = 0; $('mapTag').classList.remove('on'); } }
@@ -3291,7 +3309,7 @@ function frame() {
 buildLoadout();
 addEventListener('pagehide', () => { if (mstDirty) saveMst(); });
 requestAnimationFrame(frame);
-window.NFPS = { AA_ON, mergeBoxes, matCache, ACH, ACHV, achCheck, introUi, coinUi, revealSkip: () => revealNow && revealNow(), qLeftTxt, qLeftUi, buildQuests, RM_N, killFeed, WICON, skTabSet, shopTab, mTab, onKill, nextMapK, CH, CHB, chStart, chEnd, MENU_V, menuMap, cdn: () => CDN, shareCode, loadShare, setTab, BEST, killSnd, MS_: MS, boardStep, TSPD, CROSS_COL, FX, SMOKES, burst, smokeCloud, HOLES, BST, addHole, resetSettings, RM, isWeekend, qReward, HIST, hemi, sun, LH, LOW_HP, QC, qcToggle, qcSend, oppName, nameTag, winFx, OPC, KB, KB_DEF, vcode, kbSet, mapPrev, renderer, FPSC, meMesh, panTo, rerollQuest, tryWeapon, endTrial, oppSteps, BOT, BOT_LV, ST, statsUi, curSens, botThink, botGrid, PEND, showPend, eco: () => ECO, MAPS, MATCH_MAPS, questAdd, openShop, closeShop, pickMap, VMODELS, prevDrag, MS, NET, netLost, G, me, opp, K, pressed, WEAP, BOXES, lo, RT, STW, curST, REC, DR, POP, MST, mst, addXp, openSkins, closeSkins, setMap, hitTarget, drillStart, SKINS, startMatch, quitToMenu, claimHit, onNet, setMouse: v => { mouseL = v; if (v) me.fired = false; }, setMouseR: v => { mouseR = v; }, switchSlot, throwNade, wallNormal };
+window.NFPS = { SLOW, slowStep, slowUi, achOk, AA_ON, mergeBoxes, matCache, ACH, ACHV, achCheck, introUi, coinUi, revealSkip: () => revealNow && revealNow(), qLeftTxt, qLeftUi, buildQuests, RM_N, killFeed, WICON, skTabSet, shopTab, mTab, onKill, nextMapK, CH, CHB, chStart, chEnd, MENU_V, menuMap, cdn: () => CDN, shareCode, loadShare, setTab, BEST, killSnd, MS_: MS, boardStep, TSPD, CROSS_COL, FX, SMOKES, burst, smokeCloud, HOLES, BST, addHole, resetSettings, RM, isWeekend, qReward, HIST, hemi, sun, LH, LOW_HP, QC, qcToggle, qcSend, oppName, nameTag, winFx, OPC, KB, KB_DEF, vcode, kbSet, mapPrev, renderer, FPSC, meMesh, panTo, rerollQuest, tryWeapon, endTrial, oppSteps, BOT, BOT_LV, ST, statsUi, curSens, botThink, botGrid, PEND, showPend, eco: () => ECO, MAPS, MATCH_MAPS, questAdd, openShop, closeShop, pickMap, VMODELS, prevDrag, MS, NET, netLost, G, me, opp, K, pressed, WEAP, BOXES, lo, RT, STW, curST, REC, DR, POP, MST, mst, addXp, openSkins, closeSkins, setMap, hitTarget, drillStart, SKINS, startMatch, quitToMenu, claimHit, onNet, setMouse: v => { mouseL = v; if (v) me.fired = false; }, setMouseR: v => { mouseR = v; }, switchSlot, throwNade, wallNormal };
 }
 
 </script>
