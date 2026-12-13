@@ -109,6 +109,8 @@ button.ghost:hover{color:var(--ink);background:none;border-color:transparent}
 .qlist{display:flex;flex-direction:column;gap:6px}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}.seg.s3{grid-template-columns:1fr 1fr 1fr}
 .kb{display:grid;grid-template-columns:1fr auto;gap:6px 14px;align-items:center;font-size:14px;color:var(--dim);margin-top:6px}.kb button{min-width:84px;min-height:30px;padding:3px 10px;font-weight:800}.kb button.wait{border-color:var(--acc);color:var(--acc)}.kb .fx{justify-self:end;color:var(--ink);font-weight:800;padding-right:10px}
+#setOv,#keysOv{z-index:30}
+#introOv .keys{grid-template-columns:auto 1fr;font-size:15px}
 #fpsTag{position:absolute;right:14px;bottom:10px;font-size:11px;color:var(--dim);font-variant-numeric:tabular-nums}
 #mapPrev{display:block;width:100%;height:84px;margin-top:6px;border-radius:8px;background:rgba(255,255,255,.04)}.seg button{min-height:36px;padding:6px}.seg button.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
 .strow{display:flex;gap:14px;flex-wrap:wrap;font-weight:700}.strow small{color:var(--dim);font-weight:600;margin-left:4px}
@@ -238,7 +240,7 @@ button.ghost:hover{color:var(--ink);background:none;border-color:transparent}
       </div>
       <div class="col">
         <div><div class="lbl">맵</div><select id="mapPick" aria-label="맵"></select><canvas id="mapPrev" width="320" height="168"></canvas></div>
-        <div><div class="lbl">연습 상대</div><select id="botPick" aria-label="연습 상대"><option value="off">허수아비</option><option value="easy">봇 쉬움</option><option value="normal">봇 보통</option><option value="hard">봇 어려움</option></select></div>
+        <div><div class="lbl">연습 상대</div><select id="botPick" aria-label="연습 상대"><option value="off">허수아비</option><option value="easy">봇 쉬움</option><option value="normal">봇 보통</option><option value="hard">봇 어려움</option><option value="insane">봇 매우 어려움</option></select></div>
         <div class="slots" id="loadout"></div>
         <div><div class="lbl">오늘의 퀘스트</div><div class="qlist" id="quests"></div></div>
         <div><div class="lbl">전적</div><div class="strow" id="stRow"></div></div>
@@ -258,6 +260,22 @@ button.ghost:hover{color:var(--ink);background:none;border-color:transparent}
   </div>
 </div>
 
+<div id="introOv" class="ov hide">
+  <div class="card" style="width:min(380px,100%)">
+    <h1>처음이라면</h1>
+    <div class="keys">
+      <kbd>WASD</kbd><span>이동 · Shift 달리기</span>
+      <kbd>Space</kbd><span>점프 · 벽에서 W 벽타기</span>
+      <kbd>C</kbd><span>달리다 누르면 슬라이드</span>
+      <kbd>좌클릭</kbd><span>공격 · R 재장전 · G 투척</span>
+      <kbd>1~4</kbd><span>무기 바꾸기</span>
+      <kbd>Esc</kbd><span>일시정지</span>
+    </div>
+    <p class="note">키는 조작키에서 바꿀 수 있어요.</p>
+    <div class="row"><button class="pri" id="bIntro">알겠어요</button></div>
+  </div>
+</div>
+
 <div id="setOv" class="ov hide">
   <div class="card" style="width:min(440px,100%)">
     <div class="shead"><h1>설정</h1><button class="x" id="bSetX" aria-label="닫기">✕</button></div>
@@ -265,6 +283,7 @@ button.ghost:hover{color:var(--ink);background:none;border-color:transparent}
     <div class="srow"><label for="sens">감도</label><input id="sens" type="range" min="0.2" max="3" step="0.05" value="1"><span id="sensV">1.00</span></div>
     <div class="srow"><label for="fovIn">시야각</label><input id="fovIn" type="range" min="70" max="110" step="1" value="90"><span id="fovV">90</span></div>
     <div class="srow"><label for="volIn">소리</label><input id="volIn" type="range" min="0" max="100" step="1" value="100"><span id="volV">100</span></div>
+    <div class="srow"><label>상대 색</label><div class="seg s3" id="opcSeg"><button data-c="red">빨강</button><button data-c="yellow">노랑</button><button data-c="purple">보라</button></div><span></span></div>
     <div class="srow"><label>그래픽</label><div class="seg s3" id="gfxSeg"><button data-q="low">낮음</button><button data-q="mid">보통</button><button data-q="high">높음</button></div><span></span></div>
     <div class="srow"><label>프레임</label><div class="seg" id="fpsSeg"><button data-f="0">끄기</button><button data-f="1">켜기</button></div><span></span></div>
     <div class="srow"><label for="shakeIn">흔들림</label><input id="shakeIn" type="range" min="0" max="100" step="5" value="100"><span id="shakeV">100</span></div>
@@ -327,7 +346,7 @@ button.ghost:hover{color:var(--ink);background:none;border-color:transparent}
   <div class="card" style="width:min(400px,100%)">
     <h1 id="pauseTitle">일시정지</h1>
     <p class="sub" id="pauseSub">화면을 클릭하면 계속해요.</p>
-    <div class="row"><button class="pri" id="bResume">계속하기</button><button id="bSet2">설정</button><button id="bResetStats" class="hide">기록 지우기</button><button id="bQuit">나가기</button></div>
+    <div class="row"><button class="pri" id="bResume">계속하기</button><button id="bSet2">설정</button><button id="bKeys2">조작키</button><button id="bResetStats" class="hide">기록 지우기</button><button id="bQuit">나가기</button></div>
   </div>
 </div>
 
@@ -1475,6 +1494,15 @@ function gfxUi() { for (const b of $('gfxSeg').children) b.classList.toggle('on'
 for (const b of $('gfxSeg').children) b.onclick = () => { G.gfx = b.dataset.q; save('nfps_gfx', G.gfx); gfxApply(); gfxUi(); };
 for (const b of $('fpsSeg').children) b.onclick = () => { G.showFps = b.dataset.f === '1'; save('nfps_fps', G.showFps ? 1 : 0); gfxUi(); };
 gfxApply(); gfxUi();
+const OPC = { red: 0xff5a5a, yellow: 0xffd23f, purple: 0xb36bff };
+G.opc = OPC[load('nfps_opc', 'red')] ? load('nfps_opc', 'red') : 'red';
+function opcApply() {
+  const c = OPC[G.opc]; document.documentElement.style.setProperty('--op', '#' + c.toString(16).padStart(6, '0'));
+  if (opp.mesh && opp.mesh.userData.mats) opp.mesh.userData.mats[0].color.set(c);
+  for (const b of $('opcSeg').children) b.classList.toggle('on', b.dataset.c === G.opc);
+}
+for (const b of $('opcSeg').children) b.onclick = () => { G.opc = b.dataset.c; save('nfps_opc', G.opc); opcApply(); };
+opcApply();
 $('fovIn').value = G.fov; $('fovV').textContent = G.fov;
 $('fovIn').oninput = e => { G.fov = +e.target.value; $('fovV').textContent = G.fov; save('nfps_fov', G.fov); };
 // 조준점 4종: 십자, 점, 원, 틈 십자
@@ -1632,6 +1660,7 @@ const BOT_LV = {
   easy:   { name: '쉬움',   spd: 4.8, react: 0.75, turn: 4,  hit: 0.16, head: 0.08, burst: [3, 6],  pause: [0.5, 1.0],  jump: 0 },
   normal: { name: '보통',   spd: 6.0, react: 0.45, turn: 7,  hit: 0.28, head: 0.15, burst: [5, 10], pause: [0.3, 0.6],  jump: 0.15 },
   hard:   { name: '어려움', spd: 7.2, react: 0.26, turn: 12, hit: 0.42, head: 0.25, burst: [8, 15], pause: [0.15, 0.35], jump: 0.3 },
+  insane: { name: '매우 어려움', spd: 7.8, react: 0.16, turn: 18, hit: 0.55, head: 0.35, burst: [10, 20], pause: [0.08, 0.2], jump: 0.4 },
 };
 const BOT_W = { // 무기별 거리, 명중 배율
   ar:  { near: 7,  far: 18, acc: 1 },
@@ -2557,6 +2586,9 @@ $('bPrac').onclick = () => { audioInit(); closeNet(); startMatch('practice', tru
 $('bRange').onclick = () => { audioInit(); closeNet(); startMatch('range', true); };
 $('bCancel').onclick = () => { closeNet(); $('lobby').classList.add('hide'); $('menu').classList.remove('hide'); };
 $('bKeys').onclick = () => $('keysOv').classList.remove('hide');
+$('bKeys2').onclick = () => $('keysOv').classList.remove('hide');
+if (!load('nfps_seen', 0)) $('introOv').classList.remove('hide');
+$('bIntro').onclick = () => { $('introOv').classList.add('hide'); save('nfps_seen', 1); };
 $('bKeysX').onclick = () => { $('keysOv').classList.add('hide'); if (kbWait) { kbWait = null; kbUi(); } };
 $('keysOv').addEventListener('click', e => { if (e.target === $('keysOv')) $('keysOv').classList.add('hide'); });
 
@@ -2628,6 +2660,7 @@ addEventListener('keydown', e => {
   if (!$('boxOv').classList.contains('hide')) { closeBox(); return; }
   if (!$('shopOv').classList.contains('hide')) closeShop();
   $('keysOv').classList.add('hide'); closeSet();
+  if (!$('introOv').classList.contains('hide')) $('bIntro').click();
 });
 function setPreview(w) {
   if (!prevR) {
@@ -2671,7 +2704,7 @@ function startMatch(mode, host, map) {
   $('skins').classList.add('hide'); $('shopOv').classList.add('hide'); $('boxOv').classList.add('hide'); boxBusy = false; $('keysOv').classList.add('hide'); closeSet();
   G.mode = mode; G.host = host; G.idx = host ? 0 : 1; G.netWait = 0; G.rmMe = G.rmOpp = false; G.ping = mode === 'online' && G.ping > 0 ? G.ping : 0; MS.shots = MS.hits = MS.heads = MS.dmg = MS.coin = 0; G.paid = false;
   G.score = [0, 0]; G.round = 0; G.hp = [MAX_HP, MAX_HP]; G.phase = 'wait'; G.t = 0; lastPh = ''; G.log = []; G.death = null; G.lastKill = null; G.kcHid = false; meMesh.visible = false;
-  opp.mesh.visible = mode !== 'range'; opp.mesh.userData.mats[0].color.set(0xff5a5a); opp.sk = 0; opp.au = 0; opp.wr = -1;
+  opp.mesh.visible = mode !== 'range'; opp.mesh.userData.mats[0].color.set(OPC[G.opc]); opp.sk = 0; opp.au = 0; opp.wr = -1;
   BOT.on = mode === 'practice' && G.botPick !== 'off'; BOT.lv = BOT_LV[G.botPick] || BOT_LV.normal; BOT.grid = null; BOT.grids.clear();
   BOT.w = BOT.on ? Object.keys(BOT_W)[Math.floor(Math.random() * 4)] : 'ar';
   opp.w = mode === 'practice' ? BOT.w : G.oppLo[0];
@@ -2758,7 +2791,7 @@ function frame() {
 buildLoadout();
 addEventListener('pagehide', () => { if (mstDirty) saveMst(); });
 requestAnimationFrame(frame);
-window.NFPS = { KB, KB_DEF, vcode, kbSet, mapPrev, renderer, FPSC, meMesh, panTo, rerollQuest, tryWeapon, endTrial, oppSteps, BOT, BOT_LV, ST, statsUi, curSens, botThink, botGrid, PEND, showPend, eco: () => ECO, MAPS, MATCH_MAPS, questAdd, openShop, closeShop, pickMap, VMODELS, prevDrag, MS, NET, netLost, G, me, opp, K, pressed, WEAP, BOXES, lo, RT, STW, curST, REC, DR, POP, MST, mst, addXp, openSkins, closeSkins, setMap, hitTarget, drillStart, SKINS, startMatch, quitToMenu, claimHit, onNet, setMouse: v => { mouseL = v; if (v) me.fired = false; }, setMouseR: v => { mouseR = v; }, switchSlot, throwNade, wallNormal };
+window.NFPS = { OPC, KB, KB_DEF, vcode, kbSet, mapPrev, renderer, FPSC, meMesh, panTo, rerollQuest, tryWeapon, endTrial, oppSteps, BOT, BOT_LV, ST, statsUi, curSens, botThink, botGrid, PEND, showPend, eco: () => ECO, MAPS, MATCH_MAPS, questAdd, openShop, closeShop, pickMap, VMODELS, prevDrag, MS, NET, netLost, G, me, opp, K, pressed, WEAP, BOXES, lo, RT, STW, curST, REC, DR, POP, MST, mst, addXp, openSkins, closeSkins, setMap, hitTarget, drillStart, SKINS, startMatch, quitToMenu, claimHit, onNet, setMouse: v => { mouseL = v; if (v) me.fired = false; }, setMouseR: v => { mouseR = v; }, switchSlot, throwNade, wallNormal };
 }
 
 </script>
