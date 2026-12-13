@@ -2788,7 +2788,7 @@ async function netTest() {
   const out = await new Promise(res => { let pc, done = false; const fin = v => { if (done) return; done = true; clearTimeout(t); try { pc && pc.close(); } catch (e) {} res(v); }; const t = setTimeout(() => fin(false), 5000);
     try { pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] }); pc.createDataChannel('t'); pc.onicecandidate = e => { if (!e.candidate) fin(false); else if (/ typ srflx/.test(e.candidate.candidate)) fin(true); }; pc.createOffer().then(o => pc.setLocalDescription(o)).catch(() => fin(false)); } catch (e) { fin(false); } });
   netTesting = false; $('bNetTest').disabled = false;
-  st.textContent = !sig ? '연결 서버에 못 닿아요. 이 와이파이에서는 온라인이 안 될 거예요.' : !out ? '연결 서버는 돼요. 바깥 연결이 막혀서 같은 와이파이끼리만 될 수도 있어요.' : '연결돼요. 대부분 될 거예요. 그래도 막힌 와이파이끼리는 안 될 수 있어요.';
+  if (!NET.peer && G.mode === 'menu') st.textContent = !sig ? '연결 서버에 못 닿아요. 이 와이파이에서는 온라인이 안 될 거예요.' : !out ? '연결 서버는 돼요. 바깥 연결이 막혀서 같은 와이파이끼리만 될 수도 있어요.' : '연결돼요. 대부분 될 거예요. 그래도 막힌 와이파이끼리는 안 될 수 있어요.';
   return !sig ? 'nosig' : !out ? 'nostun' : 'ok';
 }
 function closeNet() {
@@ -3234,6 +3234,7 @@ if (matchMedia && matchMedia('(pointer: coarse)').matches && !matchMedia('(point
 
 function pickMap() { return G.mapPick === 'rand' || !MATCH_MAPS.includes(G.mapPick) ? MATCH_MAPS[Math.floor(Math.random() * MATCH_MAPS.length)] : G.mapPick; }
 function startMatch(mode, host, map) {
+  me.insp = 0;
   if (mode === 'range' && G.mode === 'menu') { G.rangeN = (G.rangeN | 0) + 1; save('nfps_rn', G.rangeN); } // 사격장 3번 들어간 뒤엔 아래 키 안내 숨김
   if (mode !== 'range') endTrial();
   if (!MATCH_MAPS.includes(map)) map = 'arena';
@@ -3279,14 +3280,14 @@ let last = now(), menuSpin = 0; const FPSC = { n: 0, t: 0, p: now() };
 // 판 중 5초 넘게 초당 40장 아래면 한 번만 그래픽 낮춤 제안
 const SLOW = { n: 0, t: 0, p: now(), bad: 0, asked: !!load('nfps_slow', 0), show: false };
 function slowStep(t) {
-  if (G.mode === 'menu' || G.phase !== 'live' || G.gfx === 'low' || SLOW.asked || !locked && !TEST) { SLOW.p = t; return; }
+  if (G.mode === 'menu' || G.phase !== 'live' || G.gfx === 'low' || SLOW.asked || !locked && !TEST) { SLOW.p = t; SLOW.bad = SLOW.n = SLOW.t = 0; return; }
   const ft = t - SLOW.p; SLOW.p = t;
   if (ft > 0.25) { SLOW.n = 0; SLOW.t = 0; return; }
   SLOW.n++; SLOW.t += ft;
   if (SLOW.t >= 1) { SLOW.bad = SLOW.n / SLOW.t < 40 ? SLOW.bad + 1 : 0; SLOW.n = 0; SLOW.t = 0; if (SLOW.bad >= 5) slowHit(); }
 }
 function slowHit() { SLOW.asked = true; SLOW.show = true; save('nfps_slow', 1); addFeed('화면이 느려요 · Esc에서 그래픽 낮출 수 있어요', 'var(--acc)'); }
-function slowUi() { $('slowTip').classList.toggle('hide', !SLOW.show); }
+function slowUi() { if (G.gfx === 'low') SLOW.show = false; $('slowTip').classList.toggle('hide', !SLOW.show); }
 $('bSlowLow').onclick = () => { G.gfx = 'low'; save('nfps_gfx', 'low'); gfxApply(); gfxUi(); SLOW.show = false; $('slowTxt').textContent = '바꿨어요 · 새로고침하면 더 빨라져요'; $('bSlowLow').classList.add('hide'); };
 function frame() {
   requestAnimationFrame(frame);
@@ -3347,7 +3348,7 @@ function frame() {
 buildLoadout();
 addEventListener('pagehide', () => { if (mstDirty) saveMst(); });
 requestAnimationFrame(frame);
-window.NFPS = { oppLoBanner, inspect, INSP_T, LOS: () => LOS, loPick, netTest, SLOW, slowStep, slowUi, achOk, AA_ON, mergeBoxes, matCache, ACH, ACHV, achCheck, introUi, coinUi, revealSkip: () => revealNow && revealNow(), qLeftTxt, qLeftUi, buildQuests, RM_N, killFeed, WICON, skTabSet, shopTab, mTab, onKill, nextMapK, CH, CHB, chStart, chEnd, MENU_V, menuMap, cdn: () => CDN, shareCode, loadShare, setTab, BEST, killSnd, MS_: MS, boardStep, TSPD, CROSS_COL, FX, SMOKES, burst, smokeCloud, HOLES, BST, addHole, resetSettings, RM, isWeekend, qReward, HIST, hemi, sun, LH, LOW_HP, QC, qcToggle, qcSend, oppName, nameTag, winFx, OPC, KB, KB_DEF, vcode, kbSet, mapPrev, renderer, FPSC, meMesh, panTo, rerollQuest, tryWeapon, endTrial, oppSteps, BOT, BOT_LV, ST, statsUi, curSens, botThink, botGrid, PEND, showPend, eco: () => ECO, MAPS, MATCH_MAPS, questAdd, openShop, closeShop, pickMap, VMODELS, prevDrag, MS, NET, netLost, G, me, opp, K, pressed, WEAP, BOXES, lo, RT, STW, curST, REC, DR, POP, MST, mst, addXp, openSkins, closeSkins, setMap, hitTarget, drillStart, SKINS, startMatch, quitToMenu, claimHit, onNet, setMouse: v => { mouseL = v; if (v) me.fired = false; }, setMouseR: v => { mouseR = v; }, switchSlot, throwNade, wallNormal };
+window.NFPS = { get lo() { return lo; }, oppLoBanner, inspect, INSP_T, LOS: () => LOS, loPick, netTest, SLOW, slowStep, slowUi, achOk, AA_ON, mergeBoxes, matCache, ACH, ACHV, achCheck, introUi, coinUi, revealSkip: () => revealNow && revealNow(), qLeftTxt, qLeftUi, buildQuests, RM_N, killFeed, WICON, skTabSet, shopTab, mTab, onKill, nextMapK, CH, CHB, chStart, chEnd, MENU_V, menuMap, cdn: () => CDN, shareCode, loadShare, setTab, BEST, killSnd, MS_: MS, boardStep, TSPD, CROSS_COL, FX, SMOKES, burst, smokeCloud, HOLES, BST, addHole, resetSettings, RM, isWeekend, qReward, HIST, hemi, sun, LH, LOW_HP, QC, qcToggle, qcSend, oppName, nameTag, winFx, OPC, KB, KB_DEF, vcode, kbSet, mapPrev, renderer, FPSC, meMesh, panTo, rerollQuest, tryWeapon, endTrial, oppSteps, BOT, BOT_LV, ST, statsUi, curSens, botThink, botGrid, PEND, showPend, eco: () => ECO, MAPS, MATCH_MAPS, questAdd, openShop, closeShop, pickMap, VMODELS, prevDrag, MS, NET, netLost, G, me, opp, K, pressed, WEAP, BOXES, RT, STW, curST, REC, DR, POP, MST, mst, addXp, openSkins, closeSkins, setMap, hitTarget, drillStart, SKINS, startMatch, quitToMenu, claimHit, onNet, setMouse: v => { mouseL = v; if (v) me.fired = false; }, setMouseR: v => { mouseR = v; }, switchSlot, throwNade, wallNormal };
 }
 
 </script>
