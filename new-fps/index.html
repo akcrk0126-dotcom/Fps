@@ -115,6 +115,10 @@ button.ghost:hover{color:var(--ink);background:none;border-color:transparent}
 #hitm:before,#hitm:after{content:"";position:absolute;background:currentColor}
 #hitm:before{left:14px;top:0;width:2px;height:30px}#hitm:after{top:14px;left:0;height:2px;width:30px}
 #dmgnum{position:absolute;left:calc(50% + 22px);top:calc(50% - 30px);font-size:16px;color:#fff;opacity:0}
+#killm{position:absolute;left:50%;top:50%;width:42px;height:42px;transform:translate(-50%,-50%) rotate(45deg) scale(1);opacity:0;color:var(--op)}
+#killm:before,#killm:after{content:"";position:absolute;background:currentColor;box-shadow:0 0 6px currentColor}
+#killm:before{left:19px;top:0;width:4px;height:42px}#killm:after{top:19px;left:0;height:4px;width:42px}
+#dmgdir{position:absolute;left:50%;top:50%;width:190px;height:190px;margin:-95px 0 0 -95px;border-radius:50%;border:5px solid transparent;border-top-color:rgba(255,60,60,.9);opacity:0;filter:drop-shadow(0 0 4px rgba(255,0,0,.7))}
 #cue{position:absolute;left:50%;top:calc(50% + 26px);transform:translateX(-50%);font-size:12px;color:var(--acc);white-space:nowrap}
 #hpbox{position:absolute;left:18px;bottom:18px;width:min(260px,40vw)}
 #hprow{display:flex;align-items:center;gap:10px}
@@ -150,7 +154,7 @@ button.ghost:hover{color:var(--ink);background:none;border-color:transparent}
   <div id="rtop" class="hide"><div><div id="rAcc">–</div><small>명중률</small></div><div class="rst"><span>명중</span><b id="rHit">0 / 0</b><span>헤드</span><b id="rHead">–</b><span>반응</span><b id="rRt">–</b></div></div>
   <div id="rhint" class="hide"><kbd>T</kbd>반응속도 훈련</div>
   <div id="feed"></div>
-  <div id="cross"></div><div id="cue"></div><div id="hitm"></div><div id="dmgnum"></div>
+  <div id="cross"></div><div id="cue"></div><div id="killm"></div><div id="dmgdir"></div><div id="hitm"></div><div id="dmgnum"></div>
   <div id="otmark"><i></i><b></b></div>
   <div id="banner"></div>
   <div id="dead" class="hide">쓰러졌어요</div>
@@ -200,6 +204,7 @@ button.ghost:hover{color:var(--ink);background:none;border-color:transparent}
     <div class="shead"><h1>설정</h1><button class="x" id="bSetX" aria-label="닫기">✕</button></div>
     <div class="srow"><label for="sens">감도</label><input id="sens" type="range" min="0.2" max="3" step="0.05" value="1"><span id="sensV">1.00</span></div>
     <div class="srow"><label for="fovIn">시야각</label><input id="fovIn" type="range" min="70" max="110" step="1" value="90"><span id="fovV">90</span></div>
+    <div class="srow"><label for="volIn">소리</label><input id="volIn" type="range" min="0" max="100" step="1" value="100"><span id="volV">100</span></div>
     <div class="lbl">조준점</div>
     <div class="cgrid" id="crossGrid"></div>
   </div>
@@ -487,7 +492,7 @@ function audioInit() {
   if (AC) { if (AC.state === 'suspended') AC.resume().catch(() => {}); return; }
   try {
     AC = new (window.AudioContext || window.webkitAudioContext)();
-    MASTER = AC.createGain(); MASTER.gain.value = 0.55; MASTER.connect(AC.destination);
+    MASTER = AC.createGain(); MASTER.gain.value = 0.55 * G.vol; MASTER.connect(AC.destination);
     NB = AC.createBuffer(1, AC.sampleRate, AC.sampleRate); const d = NB.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   } catch (e) { AC = null; }
 }
@@ -553,8 +558,8 @@ function makeAvatar(color) {
 }
 
 // ================= 상태 =================
-const G = { mode: 'menu', host: true, idx: 0, hp: [MAX_HP, MAX_HP], score: [0, 0], round: 0, phase: 'wait', t: 0, win: -1, why: '', rsT: 0, oppLo: DEFAULT_LO.slice(), sens: load('nfps_sens', 1), fov: load('nfps_fov', 90), cross: load('nfps_cross', 0) };
-if (!(G.fov >= 70 && G.fov <= 110)) G.fov = 90; if (!(G.cross >= 0 && G.cross <= 3)) G.cross = 0; G.cross |= 0;
+const G = { mode: 'menu', host: true, idx: 0, hp: [MAX_HP, MAX_HP], score: [0, 0], round: 0, phase: 'wait', t: 0, win: -1, why: '', rsT: 0, oppLo: DEFAULT_LO.slice(), sens: load('nfps_sens', 1), vol: load('nfps_vol', 1), fov: load('nfps_fov', 90), cross: load('nfps_cross', 0) };
+if (!(G.fov >= 70 && G.fov <= 110)) G.fov = 90; if (!(G.vol >= 0 && G.vol <= 1)) G.vol = 1; if (!(G.cross >= 0 && G.cross <= 3)) G.cross = 0; G.cross |= 0;
 const me = { pos: new V3(), vel: new V3(), yaw: 0, pitch: 0, roll: 0, grounded: false, crouch: false, h: M.H, eyeH: 1.62,
   slide: 0, slideCd: 0, jumpBuf: 0, coyote: 0, wr: null, wrCd: 0, wallLock: 0, lastN: null,
   slot: 0, lastSlot: 1, cd: 0, swap: 0, ammo: {}, reload: 0, fired: false, scoped: false, nade: 1,
@@ -767,7 +772,7 @@ function explode(n) {
       for (const [ti, tp, cr] of targets) {
         const c = new V3(tp.x, tp.y + (cr ? 0.55 : 0.9), tp.z); const d = c.distanceTo(p);
         if (d < FRAG_R && losTo(p.clone().add(new V3(0, 0.15, 0)), c)) {
-          const dmg = Math.round(FRAG_DMG * (1 - d / FRAG_R)); if (dmg >= 1) claimHit(ti, dmg, { w: 'frag', part: 'body' });
+          const dmg = Math.round(FRAG_DMG * (1 - d / FRAG_R)); if (dmg >= 1) { if (ti === G.idx) selfHurtT = now() + 0.6; claimHit(ti, dmg, { w: 'frag', part: 'body' }); }
         }
       }
     }
@@ -821,7 +826,7 @@ function onKill(k) {
   const txt = k.k === k.v ? (k.v === G.idx ? '내 수류탄에 당함' : '상대가 자기 수류탄에 당함') :
     (mine ? '내가 처치' : '상대가 처치') + ' · ' + WEAP[k.w].name + (k.back ? ' 백스탭' : '');
   addFeed(txt, mine ? 'var(--me)' : 'var(--op)');
-  if (mine) { sfx('kill'); addXp(k.w, 100); }
+  if (mine) { sfx('kill'); addXp(k.w, 100); killT = 0.55; }
 }
 function addFeed(txt, color) {
   const d = document.createElement('div'); d.textContent = txt; d.style.color = color; $('feed').prepend(d);
@@ -911,10 +916,13 @@ function lock() {
 renderer.domElement.addEventListener('click', () => { if (G.mode !== 'menu' && !locked) lock(); });
 $('bResume').onclick = lock;
 $('bQuit').onclick = () => quitToMenu('');
-$('bResetStats').onclick = () => { ST.shots = ST.hits = ST.heads = 0; DR.last = null; };
+$('bResetStats').onclick = () => { for (const k in STW) delete STW[k]; DR.last = null; };
 $('bMenu').onclick = () => quitToMenu('');
 $('sens').value = G.sens; $('sensV').textContent = (+G.sens).toFixed(2);
 $('sens').oninput = e => { G.sens = +e.target.value; $('sensV').textContent = G.sens.toFixed(2); save('nfps_sens', G.sens); };
+$('volIn').value = Math.round(G.vol * 100); $('volV').textContent = Math.round(G.vol * 100);
+$('volIn').oninput = e => { G.vol = +e.target.value / 100; $('volV').textContent = e.target.value; save('nfps_vol', G.vol); if (MASTER) MASTER.gain.value = 0.55 * G.vol; };
+$('volIn').onchange = () => { audioInit(); sfx('hit'); };
 $('fovIn').value = G.fov; $('fovV').textContent = G.fov;
 $('fovIn').oninput = e => { G.fov = +e.target.value; $('fovV').textContent = G.fov; save('nfps_fov', G.fov); };
 // 조준점 4종: 십자, 점, 원, 틈 십자
@@ -1218,9 +1226,13 @@ function stepAttack(dt) {
 
 // ================= 사격장 =================
 const RT = [];
-const ST = { shots: 0, hits: 0, heads: 0 };
+// 사격장 기록은 무기마다 따로
+const STW = {};
+const curST = () => { const k = curW(); return STW[k] || (STW[k] = { shots: 0, hits: 0, heads: 0 }); };
 let REC = load('nfps_range_rec', {}); if (!REC || typeof REC !== 'object') REC = {};
-const DR = { on: false, n: 0, total: 15, wait: 0, rts: [], shots: 0, hits: 0, miss: 0, last: null };
+if ('avg' in REC || 'one' in REC) { delete REC.avg; delete REC.one; } // 예전 (무기 구분 없는) 기록은 버림
+const recOf = k => { const r = REC[k]; return r && typeof r === 'object' ? r : (REC[k] = {}); };
+const DR = { w: 'ar', on: false, n: 0, total: 15, wait: 0, rts: [], shots: 0, hits: 0, miss: 0, last: null };
 function makeTarget(kind, x, z, opt = {}) {
   const g = new THREE.Group(), inner = new THREE.Group(); g.add(inner);
   const body = new THREE.Mesh(new THREE.BoxGeometry(0.72, 1.4, 0.44), new THREE.MeshLambertMaterial({ color: kind === 'pop' ? 0xff6a4a : 0xe9e1cf }));
@@ -1241,7 +1253,7 @@ const POP = makeTarget('pop', 0, -15);
 const hittable = t => t.g.visible && t.down <= 0 && t.active;
 function resetRange() {
   for (const t of RT) { t.hp = MAX_HP; t.down = 0; t.fallA = 0; t.inner.rotation.x = 0; if (t.kind !== 'pop') t.pos.y = 0; t.vy = 0; }
-  ST.shots = ST.hits = ST.heads = 0; drillStop();
+  for (const k in STW) delete STW[k]; drillStop();
 }
 function traceRange(o, d, wt) {
   let t = wt, part = null, rt = null;
@@ -1266,10 +1278,10 @@ function hitTarget(t, dmg, head, w) {
   if (t.hp <= 0) { t.hp = 0; t.down = 1.6; addXp(w, 100); sfx('kill'); }
 }
 function rangeShot(per) {
-  ST.shots++; if (DR.on) DR.shots++;
+  const S = curST(); S.shots++; if (DR.on) DR.shots++;
   let head = false, total = 0;
   for (const [t, v] of per) { total += v.d; if (v.head) head = true; }
-  if (per.size) { ST.hits++; if (head) ST.heads++; }
+  if (per.size) { S.hits++; if (head) S.heads++; }
   for (const [t, v] of per) hitTarget(t, Math.round(v.d), v.head, v.w);
   if (total > 0) hitMark(head, Math.round(total));
 }
@@ -1289,9 +1301,9 @@ function rangeFrag(p) {
 }
 // 반응속도 훈련
 function drillStart() {
-  Object.assign(DR, { on: true, n: 0, wait: 1.6, rts: [], shots: 0, hits: 0, miss: 0 });
+  Object.assign(DR, { w: curW(), on: true, n: 0, wait: 1.6, rts: [], shots: 0, hits: 0, miss: 0 });
   POP.active = false; POP.g.visible = false;
-  showBanner('반응속도 훈련', `${DR.total}개 · 빨간 표적이 나오면 바로`, 1.5);
+  showBanner('반응속도 훈련', `${WEAP[DR.w].name} · ${DR.total}개`, 1.5);
 }
 function drillStop() { DR.on = false; POP.active = false; POP.g.visible = false; }
 function popUp() {
@@ -1305,8 +1317,9 @@ function drillEnd() {
   const n = DR.rts.length; const avg = n ? DR.rts.reduce((a, b) => a + b, 0) / n : null; const best = n ? Math.min(...DR.rts) : null;
   DR.last = avg;
   let rec = false;
-  if (avg != null && n >= Math.ceil(DR.total * 0.6) && (!REC.avg || avg < REC.avg)) { REC.avg = avg; rec = true; }
-  if (best != null && (!REC.one || best < REC.one)) REC.one = best;
+  const R = recOf(DR.w);
+  if (avg != null && n >= Math.ceil(DR.total * 0.6) && (!R.avg || avg < R.avg)) { R.avg = avg; rec = true; }
+  if (best != null && (!R.one || best < R.one)) R.one = best;
   save('nfps_range_rec', REC);
   const acc = DR.shots ? Math.round(DR.hits / DR.shots * 100) : 0;
   showBanner(avg != null ? `평균 ${avg.toFixed(3)}초` : '하나도 못 맞혔어요', `${n}/${DR.total} 맞힘 · 명중률 ${acc}%` + (best != null ? ` · 최고 ${best.toFixed(3)}초` : '') + (rec ? ' · 신기록' : ''), 4.5);
@@ -1344,14 +1357,15 @@ function stepRange(dt) {
   void tt;
 }
 function updateRangeHud() {
-  $('rAcc').textContent = ST.shots ? Math.round(ST.hits / ST.shots * 100) + '%' : '–';
-  $('rHit').textContent = `${ST.hits} / ${ST.shots}`;
-  $('rHead').textContent = ST.hits ? Math.round(ST.heads / ST.hits * 100) + '%' : '–';
-  $('rRt').textContent = DR.on ? `${DR.n} / ${DR.total}` : DR.last != null ? DR.last.toFixed(3) + '초' : REC.avg ? '최고 ' + REC.avg.toFixed(3) : '–';
+  const S = curST(), k = curW(), R = REC[k] || {};
+  $('rAcc').textContent = S.shots ? Math.round(S.hits / S.shots * 100) + '%' : '–';
+  $('rHit').textContent = `${S.hits} / ${S.shots}`;
+  $('rHead').textContent = S.hits ? Math.round(S.heads / S.hits * 100) + '%' : '–';
+  $('rRt').textContent = DR.on ? `${DR.n} / ${DR.total}` : DR.last != null && DR.w === k ? DR.last.toFixed(3) + '초' : R.avg ? '최고 ' + R.avg.toFixed(3) : '–';
 }
 
 // ================= HUD =================
-let hitT = 0, dmgT = 0, bannerT = 0, bannerFixed = false;
+let selfHurtT = 0, hitT = 0, dmgT = 0, killT = 0, ddT = 0, lastHp = MAX_HP, lastHpR = -1, bannerT = 0, bannerFixed = false;
 function hitMark(head, dmg) {
   hitT = 0.18; $('hitm').style.color = head ? '#ff4040' : '#ffffff';
   $('dmgnum').textContent = '-' + dmg; $('dmgnum').style.color = head ? '#ff6060' : '#ffffff'; dmgT = 0.7;
@@ -1387,6 +1401,12 @@ function updateHud(dt) {
   if (kn) [...$('stam').children].forEach((p, i) => p.classList.toggle('f', i < Math.floor(me.stam + 1e-6)));
   $('cue').textContent = kn ? KNUCK_DMG[me.kIdx] : (k === 'hammer' && me.hamCombo ? '↓ 내려찍기' : (k === 'katana' ? (me.pitch > 0.17 ? '↑' : '→') : ''));
   hitT -= dt; $('hitm').style.opacity = hitT > 0 ? 1 : 0;
+  killT -= dt; { const km = $('killm'); km.style.opacity = killT > 0 ? Math.min(1, killT * 3) : 0; km.style.transform = `translate(-50%,-50%) rotate(45deg) scale(${killT > 0 ? 1 + (0.55 - killT) * 0.6 : 1})`; }
+  // 맞은 방향: 1대1이라 상대 쪽을 가리켜요 (자기 수류탄 피해는 표시 안 함)
+  if (G.round !== lastHpR) { lastHpR = G.round; lastHp = hp; }
+  if (hp < lastHp && G.mode !== 'range' && now() > selfHurtT) { const dx = opp.pos.x - me.pos.x, dz = opp.pos.z - me.pos.z; let a = Math.atan2(-dx, -dz) - me.yaw; a = Math.atan2(Math.sin(a), Math.cos(a)); $('dmgdir').style.transform = `rotate(${-a}rad)`; ddT = 1.1; }
+  lastHp = hp;
+  ddT -= dt; $('dmgdir').style.opacity = Math.max(0, Math.min(1, ddT * 1.5));
   dmgT -= dt; $('dmgnum').style.opacity = Math.max(0, Math.min(1, dmgT * 2));
   me.flash = Math.max(0, me.flash - dt); $('flash').style.opacity = Math.min(1, me.flash / 1.2);
   $('scope').style.display = me.scoped ? 'block' : 'none';
@@ -1740,7 +1760,7 @@ function frame() {
 buildLoadout();
 addEventListener('pagehide', () => { if (mstDirty) saveMst(); });
 requestAnimationFrame(frame);
-window.NFPS = { G, me, opp, K, pressed, WEAP, BOXES, lo, RT, ST, DR, POP, MST, mst, addXp, openSkins, closeSkins, setMap, hitTarget, drillStart, SKINS, startMatch, quitToMenu, claimHit, onNet, setMouse: v => { mouseL = v; if (v) me.fired = false; }, setMouseR: v => { mouseR = v; }, switchSlot, throwNade, wallNormal };
+window.NFPS = { G, me, opp, K, pressed, WEAP, BOXES, lo, RT, STW, curST, REC, DR, POP, MST, mst, addXp, openSkins, closeSkins, setMap, hitTarget, drillStart, SKINS, startMatch, quitToMenu, claimHit, onNet, setMouse: v => { mouseL = v; if (v) me.fired = false; }, setMouseR: v => { mouseR = v; }, switchSlot, throwNade, wallNormal };
 }
 
 </script>
