@@ -544,8 +544,11 @@ function ecoFix() {
 }
 ecoFix();
 const saveEco = () => save('nfps_eco', ECO);
-const ST = Object.assign({ g: 0, w: 0, k: 0, d: 0, sh: 0, hi: 0, he: 0 }, load('nfps_st', {}));
+const ST = Object.assign({ g: 0, w: 0, k: 0, d: 0, sh: 0, hi: 0, he: 0, far: 0 }, load('nfps_st', {}));
+const ST_KW = ST.kw; delete ST.kw;
 for (const k in ST) ST[k] = Math.max(0, ST[k] | 0);
+// 무기별 킬 (친구전)
+ST.kw = {}; if (ST_KW && typeof ST_KW === 'object') for (const w in ST_KW) if (WEAP[w]) ST.kw[w] = Math.max(0, ST_KW[w] | 0);
 const HIST = (() => { const v = load('nfps_hist', []); return Array.isArray(v) ? v.filter(h => h && typeof h === 'object').slice(0, 10) : []; })();
 function histUi() {
   const el = document.getElementById('histList'); if (!el) return;
@@ -565,7 +568,7 @@ function statsUi() {
   if (!ST.g && !ST.k && !ST.d) { el.innerHTML = '<span><small>친구랑 붙으면 기록돼요</small></span>'; return; }
   const kd = ST.d ? (ST.k / ST.d).toFixed(2) : ST.k.toFixed(2);
   const hs = ST.hi ? Math.round(ST.he / ST.hi * 100) + '%' : '–';
-  el.innerHTML = `<span>${ST.w}승 ${ST.g - ST.w}패</span><span>${kd}<small>K/D</small></span><span>${hs}<small>헤드샷</small></span>`;
+  el.innerHTML = `<span>${ST.w}승 ${ST.g - ST.w}패</span><span>${kd}<small>K/D</small></span><span>${hs}<small>헤드샷</small></span>` + (ST.far >= 1 ? `<span>${Math.round(ST.far)}m<small>최장 킬</small></span>` : '');
 }
 const owns = w => ECO.own.includes(w);
 lo = lo.map((w, i) => owns(w) ? w : DEFAULT_LO[i]);
@@ -1483,11 +1486,12 @@ function winFx() {
 }
 function onKill(k) {
   const mine = k.k === G.idx && k.v !== G.idx;
-  if (mine) { MS.k++; if (k.w) MS.kw[k.w] = (MS.kw[k.w] || 0) + 1; const dd = me.pos.distanceTo(opp.pos); if (isFinite(dd)) MS.far = Math.max(MS.far || 0, dd); } if (k.v === G.idx) MS.d++;
+  const dd = mine ? me.pos.distanceTo(opp.pos) : 0;
+  if (mine) { MS.k++; if (k.w) MS.kw[k.w] = (MS.kw[k.w] || 0) + 1; if (isFinite(dd)) MS.far = Math.max(MS.far || 0, dd); } if (k.v === G.idx) MS.d++;
   killFeed(k, mine);
   if (mine) { killSnd(); addXp(k.w, 100); killT = 0.55; if (k.h && !k.back) { if (G.killSnd === 0) try { tn(1568, 0.12, 0.3, 'square'); tn(2093, 0.22, 0.25, 'triangle', null, 0.07); } catch (e) {} $('killm').style.color = 'var(--acc)'; } else $('killm').style.color = ''; }
   if (mine && G.mode === 'online') { MS.coin += COIN_KILL; addCoin(COIN_KILL); questAdd('kill', 1); questAdd('wkill', 1, k.w); }
-  if (G.mode === 'online') { if (mine) ST.k++; if (k.v === G.idx) ST.d++; save('nfps_st', ST); statsUi(); }
+  if (G.mode === 'online') { if (mine) { ST.k++; if (WEAP[k.w]) ST.kw[k.w] = (ST.kw[k.w] || 0) + 1; if (isFinite(dd)) ST.far = Math.max(ST.far, dd); } if (k.v === G.idx) ST.d++; save('nfps_st', ST); statsUi(); }
   G.lastKill = { w: WEAP[k.w] ? k.w : '', r: G.round, self: k.k === k.v };
   if (k.v === G.idx && k.k !== G.idx && WEAP[k.w]) G.death = { hp: Math.max(0, G.hp[k.k] | 0), w: k.w, r: G.round };
 }
@@ -3047,7 +3051,7 @@ function renderSkins() {
   $('wlist').innerHTML = h;
   const m = mst(skW);
   $('mName').textContent = WEAP[skW].name;
-  $('mLv').textContent = m.lv >= MST_MAX ? '숙련도 MAX' : `숙련도 ${m.lv} · ${Math.floor(m.xp)} / ${needXp(m.lv)}`;
+  $('mLv').textContent = (m.lv >= MST_MAX ? '숙련도 MAX' : `숙련도 ${m.lv} · ${Math.floor(m.xp)} / ${needXp(m.lv)}`) + (ST.kw[skW] ? ` · 킬 ${ST.kw[skW]}` : '');
   $('mStars').textContent = '★'.repeat(m.pr);
   $('mXp').style.width = (m.lv >= MST_MAX ? 100 : Math.min(100, m.xp / needXp(m.lv) * 100)) + '%';
   $('skinGrid').innerHTML = SKINS.map((sk, i) => {
