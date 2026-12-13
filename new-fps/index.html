@@ -1561,11 +1561,13 @@ function resetDummy() {
 // ================= 입력 =================
 const pressed = {};
 // 키 바꾸기: 실제 키 → 게임 안의 기본 키 이름으로 바꿔서 씀
-const KB_ACT = [['fwd', '앞', 'KeyW'], ['back', '뒤', 'KeyS'], ['left', '왼쪽', 'KeyA'], ['right', '오른쪽', 'KeyD'], ['run', '달리기', 'ShiftLeft'], ['jump', '점프 · 벽점프', 'Space'], ['crouch', '슬라이드 · 앉기', 'KeyC'], ['fire', '공격 (키)', 'KeyF'], ['reload', '재장전', 'KeyR'], ['nade', '투척', 'KeyG'], ['drill', '반응속도 훈련', 'KeyT'], ['chal', '30초 챌린지', 'KeyU'], ['chat', '빠른 채팅', 'KeyY']];
+const KB_ACT = [['fwd', '앞', 'KeyW'], ['back', '뒤', 'KeyS'], ['left', '왼쪽', 'KeyA'], ['right', '오른쪽', 'KeyD'], ['run', '달리기', 'ShiftLeft'], ['jump', '점프 · 벽점프', 'Space'], ['crouch', '슬라이드 · 앉기', 'KeyC'], ['fire', '공격 (키)', 'KeyF'], ['reload', '재장전', 'KeyR'], ['nade', '투척', 'KeyG'], ['drill', '반응속도 훈련', 'KeyT'], ['chal', '30초 챌린지', 'KeyU'], ['chat', '빠른 채팅', 'KeyY'], ['swap', '전 무기', 'KeyQ']];
 const KB_DEF = Object.fromEntries(KB_ACT.map(a => [a[0], a[2]]));
 const KB_FIX = new Set(['Escape', 'Tab', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'MetaLeft', 'MetaRight']);
 const KB = Object.assign({}, KB_DEF, (() => { const v = load('nfps_keys', {}); return v && typeof v === 'object' ? v : {}; })());
 for (const a in KB) if (!(a in KB_DEF) || typeof KB[a] !== 'string' || KB_FIX.has(KB[a])) KB[a] = KB_DEF[a];
+// 새로 생긴 '전 무기' 키가 예전에 바꿔 둔 키와 겹치면 빈 키로 옮김
+if (Object.keys(KB).some(a => a !== 'swap' && KB[a] === KB.swap)) KB.swap = ['KeyV', 'KeyX', 'KeyZ', 'KeyB', 'KeyH', 'KeyJ'].find(k => !Object.values(KB).includes(k)) || KB.swap;
 let KB_PHYS = {}, KB_DEFSET = new Set(Object.values(KB_DEF));
 function kbBuild() { KB_PHYS = {}; for (const a in KB) KB_PHYS[KB[a]] = KB_DEF[a]; }
 kbBuild();
@@ -1612,6 +1614,7 @@ addEventListener('keydown', e => {
   if (['Space', 'Tab'].includes(c) || ['Space', 'Tab'].includes(e.code)) e.preventDefault();
   if (!K[c]) pressed[c] = true; K[c] = true;
   if (c === 'KeyY' && !e.repeat) qcToggle();
+  if (c === 'KeyQ' && !e.repeat && !QC.open) switchSlot(me.lastSlot);
   if (c.startsWith('Digit')) { const n = +c.slice(5) - 1; if (n >= 0 && n < 4) { if (QC.open) { qcSend(n); pressed[c] = false; } else switchSlot(n); } }
 });
 addEventListener('keyup', e => { const c = vcode(e.code); K[c] = false; if (c === 'KeyF') mouseL = false; });
