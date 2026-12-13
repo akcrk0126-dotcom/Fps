@@ -2722,7 +2722,7 @@ function hostRoom() {
   let p; try { p = new Peer('akfps-' + code, peerOpts()); } catch (e) { $('lobbyStatus').textContent = errText(e); return; }
   NET.peer = p; NET.code = code;
   p.on('disconnected', () => { try { if (!p.destroyed) p.reconnect(); } catch (e) {} });
-  p.on('open', () => { $('lobbyCode').textContent = code; $('bLink').disabled = false; $('lobbyStatus').textContent = '친구를 기다리는 중… (학교 와이파이에서는 막힐 수 있어요)'; });
+  p.on('open', () => { $('lobbyCode').textContent = code; $('bLink').disabled = false; $('lobbyStatus').textContent = '친구를 기다리는 중…'; });
   p.on('connection', c => {
     if (NET.conn && NET.conn.open && !(G.netWait > 0)) { c.on('open', () => c.close()); return; }
     const old = NET.conn; NET.conn = c; wire(c); if (old) { try { old.close(); } catch (e) {} } if (G.mode === 'menu') $('lobbyStatus').textContent = '친구가 들어오는 중…';
