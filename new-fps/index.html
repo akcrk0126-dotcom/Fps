@@ -484,6 +484,10 @@ const WRAPS = [
   { n: '물방울', p: 'dots', c: ['#0f3a5c', '#7fd0ff'] },
   { n: '노을', p: 'grad', c: ['#ff5f6d', '#ffc371'] },
   { n: '디지털', p: 'pixel', c: ['#16222e', '#3e6a8a', '#8fb3c9', '#0b1118'] },
+  { n: '불꽃', p: 'flame', c: ['#1e0703', '#ff4a12', '#ffb020', '#fff1a0'] },
+  { n: '얼음', p: 'ice', c: ['#a9dcf7', '#e8f7ff', '#5fa6d4'] },
+  { n: '금속', p: 'metal', c: ['#7d838b', '#b9bec5', '#4c5158'] },
+  { n: '네온', p: 'neon', c: ['#07060f', '#ff2bd6', '#22e4ff'] },
 ];
 function wrapCanvas(i) {
   const W = WRAPS[i], c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
@@ -498,6 +502,10 @@ function wrapCanvas(i) {
     case 'dots': x.fillStyle = W.c[1]; for (let a = 0; a < 4; a++) for (let b = 0; b < 4; b++) { x.beginPath(); x.arc(a * 16 + (b % 2) * 8 + 4, b * 16 + 8, 4, 0, 7); x.fill(); } break;
     case 'grad': { const g = x.createLinearGradient(0, 0, 64, 64); g.addColorStop(0, W.c[0]); g.addColorStop(1, W.c[1]); x.fillStyle = g; x.fillRect(0, 0, 64, 64); break; }
     case 'pixel': for (let a = 0; a < 16; a++) for (let b = 0; b < 16; b++) { x.fillStyle = W.c[Math.floor(rnd() * 4)]; x.fillRect(a * 4, b * 4, 4, 4); } break;
+    case 'flame': for (let k = 0; k < 3; k++) for (let f = -1; f < 6; f++) { const bx = f * 13 + rnd() * 6, h = 26 + rnd() * 30 - k * 8, wd = 9 - k * 2.5; x.fillStyle = W.c[1 + k]; x.beginPath(); x.moveTo(bx - wd, 64); x.quadraticCurveTo(bx - wd, 64 - h * 0.5, bx + (rnd() - 0.5) * 8, 64 - h); x.quadraticCurveTo(bx + wd, 64 - h * 0.5, bx + wd, 64); x.fill(); } break;
+    case 'ice': x.fillStyle = W.c[2]; for (let k = 0; k < 7; k++) { x.globalAlpha = 0.25; x.beginPath(); x.moveTo(rnd() * 64, rnd() * 64); x.lineTo(rnd() * 64, rnd() * 64); x.lineTo(rnd() * 64, rnd() * 64); x.fill(); } x.globalAlpha = 1; x.strokeStyle = W.c[1]; x.lineWidth = 1; for (let k = 0; k < 6; k++) { let px = rnd() * 64, py = rnd() * 64; x.beginPath(); x.moveTo(px, py); for (let j = 0; j < 4; j++) { px += (rnd() - 0.5) * 26; py += (rnd() - 0.5) * 26; x.lineTo(px, py); } x.stroke(); } break;
+    case 'metal': for (let y = 0; y < 64; y++) { x.fillStyle = rnd() < 0.5 ? W.c[1] : W.c[2]; x.globalAlpha = 0.15 + rnd() * 0.35; x.fillRect(0, y, 64, 1); } x.globalAlpha = 1; break;
+    case 'neon': x.lineWidth = 2; x.shadowBlur = 6; for (let k = 0; k < 64; k += 16) { x.strokeStyle = x.shadowColor = W.c[1]; x.beginPath(); x.moveTo(0, k + 8); x.lineTo(64, k + 8); x.stroke(); x.strokeStyle = x.shadowColor = W.c[2]; x.beginPath(); x.moveTo(k + 8, 0); x.lineTo(k + 8, 64); x.stroke(); } x.shadowBlur = 0; break;
   }
   return c;
 }
