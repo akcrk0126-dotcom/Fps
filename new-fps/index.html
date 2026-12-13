@@ -222,7 +222,7 @@ button.ghost:hover{color:var(--ink);background:none;border-color:transparent}
 #shareRow{display:grid;grid-template-columns:1fr auto auto;gap:6px;margin-top:10px}#shareIn{min-width:0;padding:6px 8px;font:inherit;font-size:12px;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:8px;color:var(--ink)}
 #rlRing{position:absolute;left:50%;top:50%;width:44px;height:44px;transform:translate(-50%,-50%) rotate(-90deg);pointer-events:none}#rlRing.hide{display:none}
 #rlRing circle{fill:none;stroke-width:3}#rlRing .bg{stroke:rgba(0,0,0,.45)}#rlRing .fg{stroke:var(--acc);stroke-linecap:round}
-#pracWin{margin-top:4px}.fold{width:100%;display:flex;justify-content:space-between;align-items:center;min-height:40px;font-size:14px;color:var(--dim)}.fold .car{transition:transform .15s}#pracBox .pbody{display:none;margin-top:6px}#pracBox.open .pbody{display:block}#pracBox.open .car{transform:rotate(180deg)}
+#pracWin{margin-top:4px}.fold{width:100%;display:flex;justify-content:space-between;align-items:center;min-height:40px;font-size:14px;color:var(--dim)}.fold .car{transition:transform .15s}#pracBox .pbody{display:none;margin-top:6px}#pracBox.open .pbody{display:block}#pracBox.open .car,#bLog.open .car{transform:rotate(180deg)}#bLog{margin-top:8px}
 #setTabs{margin:4px 0 6px}#setOv [data-tab].toff{display:none}#setOv:not(.showmore) .srow.more{display:none}#bMoreSet{display:block;margin:6px auto 2px;font-size:12px;padding:5px 14px}
 #mapTag{position:absolute;left:50%;top:20%;transform:translateX(-50%);text-align:center;font-size:clamp(30px,6vw,56px);font-weight:900;letter-spacing:.04em;pointer-events:none;opacity:0;transition:opacity .4s}#mapTag small{display:block;font-size:13px;font-weight:600;color:var(--dim);letter-spacing:.2em}#mapTag.on{opacity:1}
 #feed{position:absolute;right:14px;top:10px;text-align:right;font-size:13px}
@@ -398,7 +398,7 @@ button.ghost:hover{color:var(--ink);background:none;border-color:transparent}
     <h1 id="pauseTitle">일시정지</h1>
     <p class="sub" id="pauseSub">화면을 클릭하면 계속해요.</p>
     <div id="pauseInfo"></div>
-    <div class="row"><button class="pri" id="bResume">계속하기</button><button id="bSet2">설정</button><button id="bKeys2">조작키</button><button id="bRestart" class="hide">다시 시작</button><button id="bResetStats" class="hide">기록 지우기</button><button id="bQuit">나가기</button></div>
+    <div class="row"><button class="pri" id="bResume">계속하기</button><button class="ghost ico" id="bSet2" title="설정" aria-label="설정"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button><button class="ghost ico" id="bKeys2" title="조작키" aria-label="조작키"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg></button><button id="bRestart" class="hide">다시 시작</button><button id="bResetStats" class="hide">기록 지우기</button><button id="bQuit">나가기</button></div>
   </div>
 </div>
 
@@ -407,7 +407,7 @@ button.ghost:hover{color:var(--ink);background:none;border-color:transparent}
     <h1 id="overTitle">승리!</h1>
     <p class="sub" id="overSub">5 : 3</p>
     <div class="ostats" id="overStats"></div>
-    <div class="olog" id="overLog"></div>
+    <button class="fold" id="bLog" aria-expanded="false"><span id="logSum">라운드 기록</span><span class="car">▾</span></button><div class="olog hide" id="overLog"></div>
     <div class="coin" id="overCoin"></div>
     <div class="row" style="justify-content:center"><button class="pri" id="bAgain">한 판 더</button><button id="bHarder" class="hide">한 단계 어렵게</button><button id="bNextMap" class="hide">다음 맵</button><button id="bMenu">메뉴로</button><button class="ghost ico" id="bCopyRes" title="결과 복사" aria-label="결과 복사"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg></button></div>
     <div class="note" id="againNote"></div>
@@ -1696,6 +1696,7 @@ function loadShare(code) {
   sg('crossGrid', `[data-i="${c(a[5] | 0, 0, 3)}"]`); sg('ccSeg', `[data-c="${c(a[6] | 0, 0, 3)}"]`); sg('opcSeg', `[data-c="${['red', 'yellow', 'purple'][c(a[8] | 0, 0, 2)]}"]`);
   return true;
 }
+$('bLog').onclick = () => { const o = $('overLog').classList.toggle('hide') === false; $('bLog').classList.toggle('open', o); $('bLog').setAttribute('aria-expanded', o); };
 $('bCopyRes').onclick = () => { const t = G.resText || ''; let ok = false; try { if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(t).catch(() => {}); ok = true; } } catch (e) {} $('copyNote').textContent = ok ? '결과를 복사했어요' : t; };
 $('bShareCopy').onclick = () => { const code = shareCode(); $('shareIn').value = code; $('shareIn').select(); let ok = false; try { if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(code).catch(() => {}); ok = true; } } catch (e) {} $('setNote').textContent = ok ? '코드를 복사했어요' : '코드를 골라서 복사해 주세요'; };
 $('bShareLoad').onclick = () => { $('setNote').textContent = loadShare($('shareIn').value) ? '코드대로 설정을 바꿨어요' : '코드를 읽을 수 없어요'; };
@@ -2583,6 +2584,7 @@ function showOver() {
   const topW = Object.keys(MS.kw).sort((a, b) => MS.kw[b] - MS.kw[a])[0];
   $('overStats').innerHTML = [[pct(MS.hits, MS.shots), '명중률', G.bestNew], [pct(MS.heads, MS.hits), '헤드샷'], [Math.round(MS.dmg), '준 피해'], [topW && WEAP[topW] ? WEAP[topW].name : '–', topW ? `킬 ${MS.kw[topW]} · 최다 무기` : '최다 킬 무기', 0, 1]].map(([v, l, nb, wn]) => `<div><b${wn ? ' class="wn"' : ''}>${v}</b><small>${l}</small>${nb ? '<em>최고 기록</em>' : ''}</div>`).join('');
   const WHY = { kill: '처치', hp: '시간 종료 · 체력', ot: '연장전 · 체력', rand: '무작위' };
+  $('logSum').textContent = '라운드 기록 · ' + G.log.length + '라운드'; $('overLog').classList.add('hide'); $('bLog').classList.remove('open'); $('bLog').setAttribute('aria-expanded', 'false'); $('bLog').classList.toggle('hide', !G.log.length);
   $('overLog').innerHTML = G.log.map(e => `<div class="${e.win ? 'w' : 'l'}"><span>${e.r}R</span><b>${e.win ? '승' : '패'}</b><small>${WHY[e.why] || ''}${e.w ? ' · ' + WEAP[e.w].name : ''}</small></div>`).join('');
   $('over').classList.remove('hide'); $('pause').classList.add('hide');
   if (document.pointerLockElement) document.exitPointerLock();
