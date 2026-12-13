@@ -508,7 +508,7 @@ const gridTex = (() => {
 
 // ================= 맵 =================
 const BOXES = [];
-const COL = { floorA: 0xb9ad94, carou: 0xd2557a, booth: 0x4f8fd0, wheel: 0xe8c547, floorM: 0x7b7a62, bunker: 0x6f7363, sand: 0xb0a074, floorB: 0xe9d9a6, floorSea: 0x3f8fc4, umb: 0xe8505b, boat: 0x8a5a34, floorC: 0x7f8c66, castle: 0x8f8a80, floorF: 0x8a8478, mach: 0x6d7480, conv: 0x3d4148, floorG: 0x6f8a52, ruin: 0x9a9488, trunk: 0x6b4a2b, leaf: 0x3f6b35, floorW: 0xe8eef3, snow: 0xf4f7fa, hut: 0x7d6a58, tank: 0x9aa6b0, floorL: 0x7a5a3c, shelf: 0x6e4a2a, libw: 0x5b4636, floorH: 0x8e949a, floorD: 0xd9c69a, floorT: 0x9da3ab, contR: 0xa8483a, contB: 0x3a5f8a, contG: 0x4f7a4a, stone: 0xc8b48a, bld: 0x858b96, train: 0x5b7fa6, floorS: 0xaeb5bf, floorP: 0xcfc6b2, floor: 0xc4c8ce, wall: 0x8d939b, run: 0x7b8796, cover: 0xa69d8f, pillar: 0x9aa1a9, rfloor: 0x5d636c, rwall: 0x3f454e, rrun: 0x4b5664 };
+const COL = { floorX: 0x4a5060, hull: 0xb8c0cc, core: 0x2fd3ff, floorK: 0x5f9a4e, floorN: 0x9aa28a, house: 0xd6c2a0, fence: 0xf0f0e8, floorQ: 0xd8d4cc, shop: 0xe0a96b, fount: 0x6fb6d8, floorY: 0xb6764a, rock: 0x8f5a3a, floorA: 0xb9ad94, carou: 0xd2557a, booth: 0x4f8fd0, wheel: 0xe8c547, floorM: 0x7b7a62, bunker: 0x6f7363, sand: 0xb0a074, floorB: 0xe9d9a6, floorSea: 0x3f8fc4, umb: 0xe8505b, boat: 0x8a5a34, floorC: 0x7f8c66, castle: 0x8f8a80, floorF: 0x8a8478, mach: 0x6d7480, conv: 0x3d4148, floorG: 0x6f8a52, ruin: 0x9a9488, trunk: 0x6b4a2b, leaf: 0x3f6b35, floorW: 0xe8eef3, snow: 0xf4f7fa, hut: 0x7d6a58, tank: 0x9aa6b0, floorL: 0x7a5a3c, shelf: 0x6e4a2a, libw: 0x5b4636, floorH: 0x8e949a, floorD: 0xd9c69a, floorT: 0x9da3ab, contR: 0xa8483a, contB: 0x3a5f8a, contG: 0x4f7a4a, stone: 0xc8b48a, bld: 0x858b96, train: 0x5b7fa6, floorS: 0xaeb5bf, floorP: 0xcfc6b2, floor: 0xc4c8ce, wall: 0x8d939b, run: 0x7b8796, cover: 0xa69d8f, pillar: 0x9aa1a9, rfloor: 0x5d636c, rwall: 0x3f454e, rrun: 0x4b5664 };
 let BUILD = null;
 function B(x0, y0, z0, x1, y1, z1, kind = 'cover') { BUILD.push({ min: [x0, y0, z0], max: [x1, y1, z1], kind }); }
 function MB(x0, y0, z0, x1, y1, z1, kind) { B(x0, y0, z0, x1, y1, z1, kind); B(-x1, y0, z0, -x0, y1, z1, kind); }
@@ -727,8 +727,62 @@ mkMap('castle', SPAWNS2, () => {
   MB(24, 0, -4, 25, 1.2, 4, 'cover'); MB(8, 0, -8, 10, 1.2, -6, 'cover'); MB(8, 0, 6, 10, 1.2, 8, 'cover');
   MB(26, 0, -12, 28, 6, -10, 'castle'); MB(26, 0, 10, 28, 6, 12, 'castle');
 });
-const MATCH_MAPS = ['arena', 'steel', 'plaza', 'harbor', 'temple', 'roof', 'subway', 'factory', 'forest', 'snow', 'library', 'park', 'base', 'beach', 'castle'];
-const MAP_NAMES = { arena: '마당', steel: '철골', plaza: '광장', harbor: '항구', temple: '사막 신전', roof: '옥상', subway: '지하철역', factory: '공장', forest: '숲 속 폐허', snow: '설원 기지', library: '도서관', park: '놀이공원', base: '군 기지', beach: '해변', castle: '성' };
+// 우주 정거장: 좁은 복도, 벽 많음
+mkMap('station', SPAWNS2, () => {
+  B(-36, -1, -26, 36, 0, 26, 'floorX'); OUTER('hull');
+  B(-2, 0, -2, 2, 6, 2, 'core');
+  MB(6, 0, -12, 24, 5, -11, 'hull'); MB(6, 0, 11, 24, 5, 12, 'hull');
+  B(-6, 0, -6, 6, 5, -5, 'hull'); B(-6, 0, 5, 6, 5, 6, 'hull');
+  MB(12, 0, -11, 13, 5, -4, 'hull'); MB(12, 0, 4, 13, 5, 11, 'hull');
+  MB(20, 0, -5, 21, 5, 5, 'hull');
+  MB(18, 0, -26, 19, 5, -18, 'hull'); MB(18, 0, 18, 19, 5, 26, 'hull');
+  MB(6, 0, 18, 7, 5, 26, 'hull'); MB(6, 0, -26, 7, 5, -18, 'hull');
+  MB(24, 0, -8, 25, 1.2, -6, 'cover'); MB(24, 0, 6, 25, 1.2, 8, 'cover'); MB(15, 0, -1, 16.2, 1.2, 1, 'cover');
+});
+// 경기장: 트인 운동장, 벽 적음
+mkMap('stadium', SPAWNS2, () => {
+  B(-36, -1, -26, 36, 0, 26, 'floorK'); OUTER('wall');
+  B(-1, 0, -1, 1, 1.2, 1, 'cover');
+  MB(10, 0, -20, 16, 1, -19, 'cover'); MB(10, 0, 19, 16, 1, 20, 'cover');
+  MB(8, 0, -4, 8.5, 1.2, 4, 'cover');
+  MB(20, 0, -24, 26, 6, -23, 'run'); MB(20, 0, 23, 26, 6, 24, 'run');
+  MB(16, 0, -10, 18, 1.2, -8, 'cover'); MB(16, 0, 8, 18, 1.2, 10, 'cover');
+  MB(24, 0, -2, 25, 1.2, 2, 'cover');
+});
+// 주택가: 집과 담장, 벽 중간
+mkMap('town', SPAWNS2, () => {
+  B(-36, -1, -26, 36, 0, 26, 'floorN'); OUTER('wall');
+  B(-3, 0, -3, 3, 4, 3, 'house');
+  MB(8, 0, -18, 14, 4, -12, 'house'); MB(8, 0, 12, 14, 4, 18, 'house');
+  MB(20, 0, -8, 25, 4, -3, 'house'); MB(20, 0, 3, 25, 4, 8, 'house');
+  MB(6, 0, -10, 16, 1.2, -9.6, 'fence'); MB(6, 0, 9.6, 16, 1.2, 10, 'fence');
+  MB(17, 0, -16, 17.4, 1.2, -10, 'fence'); MB(17, 0, 10, 17.4, 1.2, 16, 'fence');
+  MB(28, 0, 14, 29, 4, 22, 'run'); MB(28, 0, -22, 29, 4, -14, 'run');
+});
+// 쇼핑몰: 가게와 복도, 벽 많음
+mkMap('mall', SPAWNS2, () => {
+  B(-36, -1, -26, 36, 0, 26, 'floorQ'); OUTER('wall');
+  for (const sz of [1, -1]) {
+    const Z = (a, b) => sz > 0 ? [a, b] : [-b, -a];
+    for (const x of [6, 15, 24]) { const [z0, z1] = Z(14, 26); MB(x, 0, z0, x + 1, 5, z1, 'shop'); }
+    for (const [x0, x1] of [[7, 9], [13, 15], [16, 18], [22, 24]]) { const [z0, z1] = Z(14, 15); MB(x0, 0, z0, x1, 5, z1, 'shop'); }
+  }
+  B(-3, 0, -3, 3, 1, 3, 'fount');
+  MB(10, 0, -2, 12, 2.2, 2, 'cover');
+  MB(18, 0, -7, 19, 6, -6, 'pillar'); MB(18, 0, 6, 19, 6, 7, 'pillar');
+  MB(26, 0, -6, 28, 1, -5, 'cover'); MB(26, 0, 5, 28, 1, 6, 'cover');
+});
+// 협곡: 바위 사이 길, 벽 중간
+mkMap('canyon', SPAWNS2, () => {
+  B(-36, -1, -26, 36, 0, 26, 'floorY'); OUTER('rock');
+  MB(8, 0, -26, 14, 6, -12, 'rock'); MB(8, 0, 12, 14, 6, 26, 'rock');
+  MB(18, 0, -8, 22, 4, -3, 'rock'); MB(18, 0, 3, 22, 4, 8, 'rock');
+  B(-3, 0, -6, 3, 5, 6, 'rock');
+  MB(4, 0, -10, 6, 1.4, -8, 'cover'); MB(4, 0, 8, 6, 1.4, 10, 'cover');
+  MB(26, 0, -14, 28, 1.6, -12, 'cover'); MB(26, 0, 12, 28, 1.6, 14, 'cover');
+});
+const MATCH_MAPS = ['arena', 'steel', 'plaza', 'harbor', 'temple', 'roof', 'subway', 'factory', 'forest', 'snow', 'library', 'park', 'base', 'beach', 'castle', 'station', 'stadium', 'town', 'mall', 'canyon'];
+const MAP_NAMES = { arena: '마당', steel: '철골', plaza: '광장', harbor: '항구', temple: '사막 신전', roof: '옥상', subway: '지하철역', factory: '공장', forest: '숲 속 폐허', snow: '설원 기지', library: '도서관', park: '놀이공원', base: '군 기지', beach: '해변', castle: '성', station: '우주 정거장', stadium: '경기장', town: '주택가', mall: '쇼핑몰', canyon: '협곡' };
 // 스폰 표시
 for (const mk of MATCH_MAPS) for (let i = 0; i < 2; i++) {
   const sp = MAPS[mk].spawn[i];
