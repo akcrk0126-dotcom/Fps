@@ -1761,7 +1761,7 @@ gunUi();
 G.infAmmo = load('nfps_ia', 0) ? 1 : 0;
 function iaUi() { for (const b of $('iaSeg').children) b.classList.toggle('on', +b.dataset.a === G.infAmmo); }
 for (const b of $('iaSeg').children) b.onclick = () => { G.infAmmo = +b.dataset.a; save('nfps_ia', G.infAmmo); iaUi(); };
-G.invY = load('nfps_iy', 0) ? 1 : 0;
+G.invY = load('nfps_iy', 0) ? 1 : 0; G.rangeN = +load('nfps_rn', 0) || 0;
 function iyUi() { for (const b of $('iySeg').children) b.classList.toggle('on', +b.dataset.y === G.invY); }
 for (const b of $('iySeg').children) b.onclick = () => { G.invY = +b.dataset.y; save('nfps_iy', G.invY); iyUi(); };
 iyUi();
@@ -2489,7 +2489,7 @@ const projV = new V3();
 let lastPh = '', rndKey = '';
 function updateHud(dt) {
   const my = G.idx, op = oi(), rng = G.mode === 'range';
-  $('top').classList.toggle('hide', rng); $('rtop').classList.toggle('hide', !rng); $('rhint').classList.toggle('hide', !rng || DR.on || CH.on); $('rmis').classList.toggle('hide', !rng);
+  $('top').classList.toggle('hide', rng); $('rtop').classList.toggle('hide', !rng); $('rhint').classList.toggle('hide', !rng || DR.on || CH.on || G.rangeN > 3); $('rmis').classList.toggle('hide', !rng);
   if (rng) updateRangeHud();
   $('sMe').textContent = G.score[my]; $('sOp').textContent = G.score[op];
   const tm = $('timer');
@@ -3071,6 +3071,7 @@ if (matchMedia && matchMedia('(pointer: coarse)').matches && !matchMedia('(point
 
 function pickMap() { return G.mapPick === 'rand' || !MATCH_MAPS.includes(G.mapPick) ? MATCH_MAPS[Math.floor(Math.random() * MATCH_MAPS.length)] : G.mapPick; }
 function startMatch(mode, host, map) {
+  if (mode === 'range' && G.mode === 'menu') { G.rangeN = (G.rangeN | 0) + 1; save('nfps_rn', G.rangeN); } // 사격장 3번 들어간 뒤엔 아래 키 안내 숨김
   if (mode !== 'range') endTrial();
   if (!MATCH_MAPS.includes(map)) map = 'arena';
   setMap(mode === 'range' ? 'range' : map); G.map = map;
