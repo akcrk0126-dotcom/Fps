@@ -93,30 +93,41 @@ button.ghost:hover{color:var(--ink);background:none;border-color:transparent}
 .rst span{color:var(--dim)}.rst b{text-align:right}
 #rhint{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);font-size:13px;color:var(--dim)}
 #rhint kbd{font:inherit;font-weight:800;color:var(--ink);background:rgba(255,255,255,.14);border-radius:6px;padding:1px 8px;margin-right:6px}
+.cgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.cgrid button{min-height:64px;padding:8px;display:grid;place-items:center}
+.cgrid button.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
+.cgrid svg{width:26px;height:26px;overflow:visible}
+.srow{display:grid;grid-template-columns:64px 1fr 48px;align-items:center;gap:10px;margin:12px 0}
+.srow input{width:100%}.srow span{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
 /* HUD */
 #hud{position:fixed;inset:0;pointer-events:none;z-index:10;font-weight:600;text-shadow:0 1px 3px rgba(0,0,0,.8)}
-#top{position:absolute;top:10px;left:50%;transform:translateX(-50%);text-align:center}
-#score{font-size:26px;white-space:nowrap}
-#score .m{color:var(--me)}#score .o{color:var(--op)}
-#timer{font-size:20px}#timer.ot{color:var(--op)}
-#rnd{font-size:12px;color:var(--dim)}
-#cross{position:absolute;left:50%;top:50%;width:22px;height:22px;transform:translate(-50%,-50%)}
-#cross:before,#cross:after{content:"";position:absolute;background:#fff;box-shadow:0 0 2px #000}
-#cross:before{left:10px;top:3px;width:2px;height:16px}#cross:after{top:10px;left:3px;height:2px;width:16px}
+#top{position:absolute;top:12px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px}
+#tbar{display:flex;align-items:stretch;background:rgba(8,12,20,.55);border:1px solid rgba(255,255,255,.08);border-radius:12px;overflow:hidden}
+#tbar b{min-width:46px;padding:4px 12px;font-size:24px;font-weight:800;text-align:center;line-height:1.15}
+#sMe{background:rgba(64,170,255,.22);color:var(--me)}#sOp{background:rgba(255,90,90,.2);color:var(--op)}
+#timer{min-width:76px;padding:4px 12px;font-size:20px;font-weight:700;text-align:center;align-self:center;font-variant-numeric:tabular-nums}#timer.ot{color:var(--op)}
+#rnd{display:flex;gap:14px;align-items:center;font-size:11px;color:var(--dim)}
+#rnd .pp{display:flex;gap:3px}#rnd .pp i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.16)}
+#rnd .pm i.f{background:var(--me)}#rnd .po i.f{background:var(--op)}
+#cross{position:absolute;left:50%;top:50%;width:26px;height:26px;transform:translate(-50%,-50%)}
+#cross svg{display:block;width:26px;height:26px;overflow:visible}
 #hitm{position:absolute;left:50%;top:50%;width:30px;height:30px;transform:translate(-50%,-50%) rotate(45deg);opacity:0}
 #hitm:before,#hitm:after{content:"";position:absolute;background:currentColor}
 #hitm:before{left:14px;top:0;width:2px;height:30px}#hitm:after{top:14px;left:0;height:2px;width:30px}
 #dmgnum{position:absolute;left:calc(50% + 22px);top:calc(50% - 30px);font-size:16px;color:#fff;opacity:0}
-#hpbox{position:absolute;left:18px;bottom:18px;width:min(280px,40vw)}
-#hpnum{font-size:30px}#hpbar{height:10px;background:rgba(255,255,255,.15);border-radius:5px;overflow:hidden}
-#hpfill{height:100%;background:var(--me);width:100%}
-#stam{display:flex;gap:4px;margin-top:8px}#stam i{width:22px;height:8px;border-radius:3px;background:rgba(255,255,255,.18)}#stam i.f{background:var(--acc)}
-#combo{font-size:13px;color:var(--acc);margin-top:4px;min-height:1.2em}
+#cue{position:absolute;left:50%;top:calc(50% + 26px);transform:translateX(-50%);font-size:12px;color:var(--acc);white-space:nowrap}
+#hpbox{position:absolute;left:18px;bottom:18px;width:min(260px,40vw)}
+#hprow{display:flex;align-items:center;gap:10px}
+#hpnum{font-size:26px;font-weight:800;min-width:48px;font-variant-numeric:tabular-nums}
+#hpbar{flex:1;height:8px;background:rgba(255,255,255,.14);border-radius:4px;overflow:hidden}
+#hpfill{height:100%;background:var(--me);width:100%;transition:width .12s}
+#stam{display:flex;gap:4px;margin-top:8px}#stam i{width:18px;height:6px;border-radius:3px;background:rgba(255,255,255,.16)}#stam i.f{background:var(--acc)}
 #wbox{position:absolute;right:18px;bottom:18px;text-align:right}
-#wname{font-size:18px}#ammo{font-size:30px}
-#slotsHud{display:flex;gap:6px;justify-content:flex-end;margin-top:6px;font-size:12px}
-#slotsHud span{border:1px solid rgba(255,255,255,.25);border-radius:6px;padding:2px 7px;background:rgba(0,0,0,.25)}
-#slotsHud span.on{border-color:var(--acc);color:var(--acc)}
+#wname{font-size:12px;color:var(--dim);letter-spacing:.04em}#wname.rl{color:var(--acc)}
+#ammo{font-size:30px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}#ammo small{font-size:15px;color:var(--dim);font-weight:700}
+#slotsHud{display:flex;gap:4px;justify-content:flex-end;margin-top:6px}
+#slotsHud span{width:24px;height:24px;display:grid;place-items:center;border-radius:6px;font-size:12px;font-weight:800;background:rgba(8,12,20,.5);color:var(--dim)}
+#slotsHud span.on{background:var(--acc);color:#151100}
 #banner{position:absolute;left:50%;top:32%;transform:translate(-50%,-50%);text-align:center;font-size:clamp(28px,5vw,46px);white-space:nowrap}
 #banner small{display:block;font-size:16px;color:var(--dim)}
 #feed{position:absolute;right:14px;top:10px;text-align:right;font-size:13px}
@@ -135,15 +146,15 @@ button.ghost:hover{color:var(--ink);background:none;border-color:transparent}
 <div id="game"></div>
 
 <div id="hud" class="hide">
-  <div id="top"><div id="score"><span class="m">나 0</span> : <span class="o">0 상대</span></div><div id="timer">2:00</div><div id="rnd">라운드 1 · 5선승</div></div>
+  <div id="top"><div id="tbar"><b id="sMe">0</b><div id="timer">2:00</div><b id="sOp">0</b></div><div id="rnd"></div></div>
   <div id="rtop" class="hide"><div><div id="rAcc">–</div><small>명중률</small></div><div class="rst"><span>명중</span><b id="rHit">0 / 0</b><span>헤드</span><b id="rHead">–</b><span>반응</span><b id="rRt">–</b></div></div>
   <div id="rhint" class="hide"><kbd>T</kbd>반응속도 훈련</div>
   <div id="feed"></div>
-  <div id="cross"></div><div id="hitm"></div><div id="dmgnum"></div>
+  <div id="cross"></div><div id="cue"></div><div id="hitm"></div><div id="dmgnum"></div>
   <div id="otmark"><i></i><b></b></div>
   <div id="banner"></div>
   <div id="dead" class="hide">쓰러졌어요</div>
-  <div id="hpbox"><div id="hpnum">150</div><div id="hpbar"><div id="hpfill"></div></div><div id="stam" class="hide"></div><div id="combo"></div></div>
+  <div id="hpbox"><div id="hprow"><div id="hpnum">150</div><div id="hpbar"><div id="hpfill"></div></div></div><div id="stam" class="hide"></div></div>
   <div id="wbox"><div id="wname">돌격소총</div><div id="ammo">30 / 30</div><div id="slotsHud"></div></div>
 </div>
 <div id="scope"></div><div id="vig"></div><div id="flash"></div>
@@ -162,7 +173,7 @@ button.ghost:hover{color:var(--ink);background:none;border-color:transparent}
       </div>
       <div class="col">
         <div class="slots" id="loadout"></div>
-        <button class="ghost" id="bKeys">조작키 보기</button>
+        <div class="row"><button class="ghost" id="bSet">설정</button><button class="ghost" id="bKeys">조작키</button></div>
         <p id="frameNote" class="note hide">이 미리보기에선 온라인이 막혀 있어요. 웹사이트 주소로 열어 주세요.</p>
         <p id="touchNote" class="note hide">아직 PC 전용이에요.</p>
       </div>
@@ -179,8 +190,18 @@ button.ghost:hover{color:var(--ink);background:none;border-color:transparent}
       <kbd>W + 벽</kbd><span>벽타기</span><kbd>좌클릭</kbd><span>공격</span>
       <kbd>우클릭</kbd><span>저격 조준경</span><kbd>R</kbd><span>재장전</span>
       <kbd>1~4 · 휠</kbd><span>무기 바꾸기</span><kbd>G</kbd><span>투척</span>
-      <kbd>T</kbd><span>반응속도 훈련 (사격장)</span><kbd>Esc</kbd><span>일시정지</span>
+      <kbd>T</kbd><span>반응속도 훈련</span><kbd>Esc</kbd><span>일시정지</span>
     </div>
+  </div>
+</div>
+
+<div id="setOv" class="ov hide">
+  <div class="card" style="width:min(440px,100%)">
+    <div class="shead"><h1>설정</h1><button class="x" id="bSetX" aria-label="닫기">✕</button></div>
+    <div class="srow"><label for="sens">감도</label><input id="sens" type="range" min="0.2" max="3" step="0.05" value="1"><span id="sensV">1.00</span></div>
+    <div class="srow"><label for="fovIn">시야각</label><input id="fovIn" type="range" min="70" max="110" step="1" value="90"><span id="fovV">90</span></div>
+    <div class="lbl">조준점</div>
+    <div class="cgrid" id="crossGrid"></div>
   </div>
 </div>
 
@@ -215,8 +236,7 @@ button.ghost:hover{color:var(--ink);background:none;border-color:transparent}
   <div class="card" style="width:min(400px,100%)">
     <h1 id="pauseTitle">일시정지</h1>
     <p class="sub" id="pauseSub">화면을 클릭하면 계속해요.</p>
-    <div class="row"><label for="sens" class="note">감도</label><input id="sens" type="range" min="0.2" max="3" step="0.05" value="1" style="flex:1"><span id="sensV">1.00</span></div>
-    <div class="row"><button class="pri" id="bResume">계속하기</button><button id="bResetStats" class="hide">기록 지우기</button><button id="bQuit">나가기</button></div>
+    <div class="row"><button class="pri" id="bResume">계속하기</button><button id="bSet2">설정</button><button id="bResetStats" class="hide">기록 지우기</button><button id="bQuit">나가기</button></div>
   </div>
 </div>
 
@@ -533,7 +553,8 @@ function makeAvatar(color) {
 }
 
 // ================= 상태 =================
-const G = { mode: 'menu', host: true, idx: 0, hp: [MAX_HP, MAX_HP], score: [0, 0], round: 0, phase: 'wait', t: 0, win: -1, why: '', rsT: 0, oppLo: DEFAULT_LO.slice(), sens: load('nfps_sens', 1) };
+const G = { mode: 'menu', host: true, idx: 0, hp: [MAX_HP, MAX_HP], score: [0, 0], round: 0, phase: 'wait', t: 0, win: -1, why: '', rsT: 0, oppLo: DEFAULT_LO.slice(), sens: load('nfps_sens', 1), fov: load('nfps_fov', 90), cross: load('nfps_cross', 0) };
+if (!(G.fov >= 70 && G.fov <= 110)) G.fov = 90; if (!(G.cross >= 0 && G.cross <= 3)) G.cross = 0; G.cross |= 0;
 const me = { pos: new V3(), vel: new V3(), yaw: 0, pitch: 0, roll: 0, grounded: false, crouch: false, h: M.H, eyeH: 1.62,
   slide: 0, slideCd: 0, jumpBuf: 0, coyote: 0, wr: null, wrCd: 0, wallLock: 0, lastN: null,
   slot: 0, lastSlot: 1, cd: 0, swap: 0, ammo: {}, reload: 0, fired: false, scoped: false, nade: 1,
@@ -881,7 +902,7 @@ document.addEventListener('pointerlockchange', () => {
   if (locked) { $('pauseTitle').textContent = '일시정지'; $('pauseSub').textContent = G.mode === 'online' ? '온라인은 멈추지 않아요.' : '클릭하면 계속해요.'; }
   if (G.mode !== 'menu' && G.phase !== 'over') $('pause').classList.toggle('hide', locked);
   $('bResetStats').classList.toggle('hide', G.mode !== 'range');
-  if (!locked) { mouseL = mouseR = false; }
+  if (!locked) { mouseL = mouseR = false; } else closeSet();
 });
 function lock() {
   audioInit();
@@ -894,6 +915,29 @@ $('bResetStats').onclick = () => { ST.shots = ST.hits = ST.heads = 0; DR.last = 
 $('bMenu').onclick = () => quitToMenu('');
 $('sens').value = G.sens; $('sensV').textContent = (+G.sens).toFixed(2);
 $('sens').oninput = e => { G.sens = +e.target.value; $('sensV').textContent = G.sens.toFixed(2); save('nfps_sens', G.sens); };
+$('fovIn').value = G.fov; $('fovV').textContent = G.fov;
+$('fovIn').oninput = e => { G.fov = +e.target.value; $('fovV').textContent = G.fov; save('nfps_fov', G.fov); };
+// 조준점 4종: 십자, 점, 원, 틈 십자
+function crossSvg(n) {
+  const L = (x1, y1, x2, y2) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;
+  let g = '';
+  if (n === 0) g = L(13, 4, 13, 22) + L(4, 13, 22, 13);
+  else if (n === 1) g = '<circle cx="13" cy="13" r="2" class="f"/>';
+  else if (n === 2) g = '<circle cx="13" cy="13" r="8" fill="none"/><circle cx="13" cy="13" r="1.4" class="f"/>';
+  else g = L(13, 2, 13, 9) + L(13, 17, 13, 24) + L(2, 13, 9, 13) + L(17, 13, 24, 13) + '<circle cx="13" cy="13" r="1.4" class="f"/>';
+  const layer = (c, w) => `<g stroke="${c}" stroke-width="${w}" stroke-linecap="round" fill="${c}">${g.replace(/class="f"/g, `stroke-width="${w - 1}"`)}</g>`;
+  return `<svg viewBox="0 0 26 26" aria-hidden="true">${layer('rgba(0,0,0,.75)', 4)}${layer('#fff', 2)}</svg>`;
+}
+const CROSS_NAMES = ['십자', '점', '원', '틈 십자'];
+function applyCross() {
+  $('cross').innerHTML = crossSvg(G.cross);
+  $('crossGrid').innerHTML = CROSS_NAMES.map((nm, i) => `<button data-i="${i}" class="${i === G.cross ? 'on' : ''}" aria-label="${nm}" title="${nm}">${crossSvg(i)}</button>`).join('');
+}
+$('crossGrid').onclick = e => { const b = e.target.closest('button'); if (!b) return; G.cross = +b.dataset.i; save('nfps_cross', G.cross); applyCross(); };
+applyCross();
+const openSet = () => $('setOv').classList.remove('hide'), closeSet = () => $('setOv').classList.add('hide');
+$('bSet').onclick = openSet; $('bSet2').onclick = openSet; $('bSetX').onclick = closeSet;
+$('setOv').addEventListener('click', e => { if (e.target === $('setOv')) closeSet(); });
 
 function switchSlot(n) {
   if (n === me.slot || !alive()) return;
@@ -1184,18 +1228,19 @@ function makeTarget(kind, x, z, opt = {}) {
   const head = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.46, 0.46), new THREE.MeshLambertMaterial({ color: 0xf2a33a })); head.position.y = 1.63; inner.add(head);
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.14, 0.2, 24), new THREE.MeshBasicMaterial({ color: 0x2a2f38 })); ring.position.set(0, 0.95, 0.225); inner.add(ring);
   g.position.set(x, 0, z); MAPS.range.grp.add(g);
-  const t = { kind, pos: new V3(x, 0, z), hp: MAX_HP, down: 0, fallA: 0, g, inner, body, head, flash: 0, x0: opt.x0, x1: opt.x1, sp: opt.sp || 0, dir: 1, turnT: 0, up: 1, life: 0, t0: 0, active: kind !== 'pop' };
+  const t = { kind, pos: new V3(x, 0, z), vy: 0, hopT: 0.6, hp: MAX_HP, down: 0, fallA: 0, g, inner, body, head, flash: 0, x0: opt.x0, x1: opt.x1, sp: opt.sp || 0, dir: 1, turnT: 0, up: 1, life: 0, t0: 0, active: kind !== 'pop' };
   if (kind === 'pop') g.visible = false;
   RT.push(t); return t;
 }
 [10, 20, 35, 50, 75].forEach((d, i) => { const x = [-17, -13.5, -10, -6.5, -3][i]; makeTarget('static', x, -d); floorLabel(d + 'm', x, -d + 2.4, 3); });
 makeTarget('move', 10, -20, { x0: 3, x1: 17, sp: M.walk }); floorLabel('걷기 · 20m', 10, -17.4, 5);
 makeTarget('move', 10, -35, { x0: 3, x1: 17, sp: M.run }); floorLabel('달리기 · 35m', 10, -32.4, 5);
+makeTarget('jump', 10, -28, { x0: 3, x1: 17, sp: M.walk }); floorLabel('점프 · 28m', 10, -25.4, 5);
 makeTarget('strafe', 10, -50, { x0: 3, x1: 17, sp: M.run }); floorLabel('좌우 무빙 · 50m', 10, -47.4, 5);
 const POP = makeTarget('pop', 0, -15);
 const hittable = t => t.g.visible && t.down <= 0 && t.active;
 function resetRange() {
-  for (const t of RT) { t.hp = MAX_HP; t.down = 0; t.fallA = 0; t.inner.rotation.x = 0; }
+  for (const t of RT) { t.hp = MAX_HP; t.down = 0; t.fallA = 0; t.inner.rotation.x = 0; if (t.kind !== 'pop') t.pos.y = 0; t.vy = 0; }
   ST.shots = ST.hits = ST.heads = 0; drillStop();
 }
 function traceRange(o, d, wt) {
@@ -1238,7 +1283,7 @@ function pickFoe() {
 function rangeFrag(p) {
   for (const t of RT) {
     if (!hittable(t)) continue;
-    const c = new V3(t.pos.x, 0.9, t.pos.z); const d = c.distanceTo(p);
+    const c = new V3(t.pos.x, t.pos.y + 0.9, t.pos.z); const d = c.distanceTo(p);
     if (d < FRAG_R && losTo(p.clone().add(new V3(0, 0.15, 0)), c)) { const dmg = Math.round(FRAG_DMG * (1 - d / FRAG_R)); if (dmg >= 1) { hitTarget(t, dmg, false, 'frag'); hitMark(false, dmg); } }
   }
 }
@@ -1280,9 +1325,13 @@ function stepRange(dt) {
     t.flash = Math.max(0, t.flash - dt);
     if (t.kind !== 'pop') {
       t.g.visible = !DR.on;
-      if (t.down > 0) { t.down -= dt; if (t.down <= 0) { t.down = 0; t.hp = MAX_HP; } }
+      if (t.down > 0) { t.down -= dt; if (t.pos.y > 0) { t.pos.y = Math.max(0, t.pos.y - dt * 6); } if (t.down <= 0) { t.down = 0; t.hp = MAX_HP; } }
       else if (t.sp) {
         if (t.kind === 'strafe') { t.turnT -= dt; if (t.turnT <= 0) { t.dir = Math.random() < 0.5 ? -1 : 1; t.turnT = 0.25 + Math.random() * 0.65; } }
+        if (t.kind === 'jump') { // 사람 점프와 같은 높이·속도로 뛰어요
+          if (t.pos.y <= 0) { t.hopT -= dt; if (t.hopT <= 0) { t.vy = M.jump; t.pos.y = 0.001; t.hopT = 0.25 + Math.random() * 0.7; } }
+          if (t.pos.y > 0) { t.vy -= M.grav * dt; t.pos.y += t.vy * dt; if (t.pos.y <= 0) { t.pos.y = 0; t.vy = 0; } }
+        }
         t.pos.x += t.dir * t.sp * dt;
         if (t.pos.x > t.x1) { t.pos.x = t.x1; t.dir = -1; } if (t.pos.x < t.x0) { t.pos.x = t.x0; t.dir = 1; }
       }
@@ -1310,36 +1359,38 @@ function hitMark(head, dmg) {
 }
 function showBanner(main, small, dur) { $('banner').innerHTML = ''; $('banner').append(main); if (small) { const s = document.createElement('small'); s.textContent = small; $('banner').append(s); } bannerT = dur; }
 function buildSlotsHud() {
-  $('slotsHud').innerHTML = lo.map((w, i) => `<span data-i="${i}">${i + 1} ${WEAP[w].name}</span>`).join('');
+  $('slotsHud').innerHTML = lo.map((w, i) => `<span data-i="${i}" title="${WEAP[w].name}">${i + 1}</span>`).join('');
   $('stam').innerHTML = '<i></i>'.repeat(6);
 }
 const fmtT = t => { t = Math.max(0, Math.ceil(t)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
 const projV = new V3();
-let lastPh = '';
+let lastPh = '', rndKey = '';
 function updateHud(dt) {
   const my = G.idx, op = oi(), rng = G.mode === 'range';
   $('top').classList.toggle('hide', rng); $('rtop').classList.toggle('hide', !rng); $('rhint').classList.toggle('hide', !rng || DR.on);
   if (rng) updateRangeHud();
-  $('score').innerHTML = `<span class="m">나 ${G.score[my]}</span> : <span class="o">${G.score[op]} 상대</span>`;
+  $('sMe').textContent = G.score[my]; $('sOp').textContent = G.score[op];
   const tm = $('timer');
-  if (G.phase === 'ot') { tm.textContent = '연장전 ' + fmtT(G.t); tm.className = 'ot'; }
+  if (G.phase === 'ot') { tm.textContent = '연장 ' + fmtT(G.t); tm.className = 'ot'; }
   else if (G.phase === 'live') { tm.textContent = fmtT(G.t); tm.className = ''; }
   else if (G.phase === 'pre') { tm.textContent = fmtT(ROUND_T); tm.className = ''; }
-  $('rnd').textContent = (G.mode === 'practice' ? '연습 · ' : '') + `라운드 ${G.round} · ${WIN}선승`;
+  const pk = G.score[my] * 10 + G.score[op] + G.mode;
+  if (rndKey !== pk) { rndKey = pk; const pips = (n, c) => `<span class="pp ${c}">${Array.from({ length: WIN }, (_, i) => `<i class="${i < n ? 'f' : ''}"></i>`).join('')}</span>`; $('rnd').innerHTML = pips(G.score[my], 'pm') + (G.mode === 'practice' ? '<span>연습</span>' : '') + pips(G.score[op], 'po'); }
   const hp = G.hp[my]; $('hpnum').textContent = hp; $('hpfill').style.width = (hp / MAX_HP * 100) + '%';
   $('hpfill').style.background = hp > 60 ? 'var(--me)' : hp > 30 ? 'var(--acc)' : 'var(--op)';
   const k = curW(), w = WEAP[k];
-  $('wname').textContent = w.name + (me.reload > 0 ? ' · 재장전' : '');
-  $('ammo').textContent = w.type === 'gun' ? `${me.ammo[k]} / ${w.mag}` : w.type === 'nade' ? `${me.nade} 개` : '근접';
+  const rl = me.reload > 0; $('wname').textContent = rl ? '재장전' : w.name; $('wname').classList.toggle('rl', rl);
+  const am = w.type === 'gun' ? `${me.ammo[k]}<small> / ${w.mag}</small>` : w.type === 'nade' ? `${me.nade}` : '';
+  if ($('ammo').innerHTML !== am) $('ammo').innerHTML = am;
   [...$('slotsHud').children].forEach((s, i) => s.classList.toggle('on', i === me.slot));
   const kn = k === 'knuck'; $('stam').classList.toggle('hide', !kn);
   if (kn) [...$('stam').children].forEach((p, i) => p.classList.toggle('f', i < Math.floor(me.stam + 1e-6)));
-  $('combo').textContent = kn ? `다음 타격 ${KNUCK_DMG[me.kIdx]}` : (k === 'hammer' && me.hamCombo ? '공중에서 클릭: 내려찍기' : (k === 'katana' ? (me.pitch > 0.17 ? '위로 베기' : '수평/아래 베기') : ''));
+  $('cue').textContent = kn ? KNUCK_DMG[me.kIdx] : (k === 'hammer' && me.hamCombo ? '↓ 내려찍기' : (k === 'katana' ? (me.pitch > 0.17 ? '↑' : '→') : ''));
   hitT -= dt; $('hitm').style.opacity = hitT > 0 ? 1 : 0;
   dmgT -= dt; $('dmgnum').style.opacity = Math.max(0, Math.min(1, dmgT * 2));
   me.flash = Math.max(0, me.flash - dt); $('flash').style.opacity = Math.min(1, me.flash / 1.2);
   $('scope').style.display = me.scoped ? 'block' : 'none';
-  $('cross').style.display = me.scoped ? 'none' : 'block';
+  $('cross').style.display = me.scoped ? 'none' : 'block'; $('cue').style.display = me.scoped ? 'none' : 'block';
   const vg = $('vig'); vg.style.opacity = Math.max(0, (+vg.style.opacity || 0) - dt * 1.5);
   $('dead').classList.toggle('hide', alive() || G.phase === 'end' || G.phase === 'over');
   // 라운드 배너
@@ -1588,7 +1639,7 @@ $('skins').addEventListener('click', e => { if (e.target === $('skins')) closeSk
 addEventListener('keydown', e => {
   if (e.key !== 'Escape' || G.mode !== 'menu') return;
   if (!$('skins').classList.contains('hide')) closeSkins();
-  $('keysOv').classList.add('hide');
+  $('keysOv').classList.add('hide'); closeSet();
 });
 function setPreview(w) {
   if (!prevR) {
@@ -1619,7 +1670,7 @@ if (matchMedia && matchMedia('(pointer: coarse)').matches && !matchMedia('(point
 
 function startMatch(mode, host) {
   setMap(mode === 'range' ? 'range' : 'arena');
-  $('skins').classList.add('hide'); $('keysOv').classList.add('hide');
+  $('skins').classList.add('hide'); $('keysOv').classList.add('hide'); closeSet();
   G.mode = mode; G.host = host; G.idx = host ? 0 : 1;
   G.score = [0, 0]; G.round = 0; G.hp = [MAX_HP, MAX_HP]; G.phase = 'wait'; G.t = 0; lastPh = '';
   opp.mesh.visible = mode !== 'range'; opp.mesh.userData.mats[0].color.set(0xff5a5a); opp.sk = 0; opp.au = 0;
@@ -1672,7 +1723,7 @@ function frame() {
     camera.position.set(me.pos.x, me.pos.y + me.eyeH, me.pos.z);
     camera.rotation.set(me.pitch + me.kick * 0.01, me.yaw, me.roll);
     const hs = Math.hypot(me.vel.x, me.vel.z);
-    const fovT = me.scoped ? 30 : 90 + clamp((hs - 9) * 1.2, 0, 8);
+    const fovT = me.scoped ? 30 : G.fov + clamp((hs - 9) * 1.2, 0, 8);
     if (Math.abs(camera.fov - fovT) > 0.05) { camera.fov += (fovT - camera.fov) * Math.min(1, dt * (me.scoped ? 20 : 8)); camera.updateProjectionMatrix(); }
     updateVM(dt); updateHud(dt);
     animSkin(VMODELS[me.slam ? 'hammer' : curW()], t);
