@@ -660,18 +660,36 @@ function B(x0, y0, z0, x1, y1, z1, kind = 'cover') { BUILD.push({ min: [x0, y0, 
 function MB(x0, y0, z0, x1, y1, z1, kind) { B(x0, y0, z0, x1, y1, z1, kind); B(-x1, y0, z0, -x0, y1, z1, kind); }
 const MAPS = {};
 const matCache = {};
+function mergeBoxes(gs) {
+  let nv = 0, ni = 0; for (const g of gs) { nv += g.attributes.position.count; ni += g.index.count; }
+  const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), idx = new (nv > 65535 ? Uint32Array : Uint16Array)(ni);
+  let v = 0, i = 0;
+  for (const g of gs) {
+    pos.set(g.attributes.position.array, v * 3); nor.set(g.attributes.normal.array, v * 3); uv.set(g.attributes.uv.array, v * 2);
+    const ix = g.index.array; for (let j = 0; j < ix.length; j++) idx[i + j] = ix[j] + v;
+    v += g.attributes.position.count; i += ix.length;
+  }
+  const m = new THREE.BufferGeometry();
+  m.setAttribute('position', new THREE.BufferAttribute(pos, 3)); m.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); m.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); m.setIndex(new THREE.BufferAttribute(idx, 1));
+  m.computeBoundingSphere(); m.computeBoundingBox(); return m;
+}
 function mkMap(name, spawn, fn) {
   BUILD = []; fn();
   const grp = new THREE.Group(); grp.visible = false; scene.add(grp);
+  // 같은 색 상자는 한 덩어리로 합쳐 그림 (느린 컴퓨터에서 그리기 횟수를 줄임)
+  const byK = {};
   for (const b of BUILD) {
     const sx = b.max[0] - b.min[0], sy = b.max[1] - b.min[1], sz = b.max[2] - b.min[2];
     const g = new THREE.BoxGeometry(sx, sy, sz);
     const uv = g.attributes.uv, dims = [[sz, sy], [sz, sy], [sx, sz], [sx, sz], [sx, sy], [sx, sy]];
     for (let f = 0; f < 6; f++) for (let i = 0; i < 4; i++) { const k = f * 4 + i; uv.setXY(k, uv.getX(k) * dims[f][0] / 2, uv.getY(k) * dims[f][1] / 2); }
-    const mat = matCache[b.kind] || (matCache[b.kind] = new THREE.MeshLambertMaterial({ color: COL[b.kind], map: gridTex }));
-    const m = new THREE.Mesh(g, mat);
-    m.position.set((b.min[0] + b.max[0]) / 2, (b.min[1] + b.max[1]) / 2, (b.min[2] + b.max[2]) / 2);
-    grp.add(m);
+    g.translate((b.min[0] + b.max[0]) / 2, (b.min[1] + b.max[1]) / 2, (b.min[2] + b.max[2]) / 2);
+    b.ck = b.kind; (byK[b.kind] || (byK[b.kind] = [])).push(g);
+  }
+  for (const k in byK) {
+    const mat = matCache[k] || (matCache[k] = new THREE.MeshLambertMaterial({ color: COL[k], map: gridTex }));
+    const m = new THREE.Mesh(mergeBoxes(byK[k]), mat); m.userData.ck = k; grp.add(m);
+    for (const g of byK[k]) g.dispose();
   }
   // 벽타기 판정용 종류: 사격장 벽도 같은 규칙
   for (const b of BUILD) if (b.kind === 'rfloor' || b.kind.startsWith('floor')) b.kind = 'floor';
@@ -2874,7 +2892,7 @@ function mapPrev() {
   const W = cv.width, H = cv.height; x.clearRect(0, 0, W, H);
   const k = G.mapPick;
   if (!MAPS[k]) { x.fillStyle = 'rgba(255,255,255,.35)'; x.font = '700 40px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('?', W / 2, H / 2); return; }
-  const bx = MAPS[k].boxes, meshes = MAPS[k].grp.children;
+  const bx = MAPS[k].boxes;
   let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, y0 = 1e9, y1 = -1e9;
   for (const b of bx) { x0 = Math.min(x0, b.min[0]); x1 = Math.max(x1, b.max[0]); z0 = Math.min(z0, b.min[2]); z1 = Math.max(z1, b.max[2]); y0 = Math.min(y0, b.max[1]); y1 = Math.max(y1, b.max[1]); }
   // 맵이 가로로 길면 그대로, 세로로 길면 돌려서 그림
@@ -2884,7 +2902,7 @@ function mapPrev() {
   const P = (px, pz) => rot ? [ox + (pz - z0) * sc, oy + (x1 - px) * sc] : [ox + (px - x0) * sc, oy + (pz - z0) * sc];
   const ord = bx.map((b, i) => i).sort((a, b) => bx[a].max[1] - bx[b].max[1]);
   for (const i of ord) {
-    const b = bx[i], m = meshes[i]; const c = m && m.material && m.material.color ? m.material.color : null;
+    const b = bx[i], mt = matCache[b.ck]; const c = mt && mt.color ? mt.color : null;
     const sh = 0.55 + 0.45 * Math.min(1, Math.max(0, (b.max[1] - y0) / Math.max(1, y1 - y0)));
     x.fillStyle = c ? `rgb(${Math.round(c.r * 255 * sh)},${Math.round(c.g * 255 * sh)},${Math.round(c.b * 255 * sh)})` : '#888';
     const a = P(b.min[0], b.min[2]), d = P(b.max[0], b.max[2]);
@@ -3272,7 +3290,7 @@ function frame() {
 buildLoadout();
 addEventListener('pagehide', () => { if (mstDirty) saveMst(); });
 requestAnimationFrame(frame);
-window.NFPS = { ACH, ACHV, achCheck, introUi, coinUi, revealSkip: () => revealNow && revealNow(), qLeftTxt, qLeftUi, buildQuests, RM_N, killFeed, WICON, skTabSet, shopTab, mTab, onKill, nextMapK, CH, CHB, chStart, chEnd, MENU_V, menuMap, cdn: () => CDN, shareCode, loadShare, setTab, BEST, killSnd, MS_: MS, boardStep, TSPD, CROSS_COL, FX, SMOKES, burst, smokeCloud, HOLES, BST, addHole, resetSettings, RM, isWeekend, qReward, HIST, hemi, sun, LH, LOW_HP, QC, qcToggle, qcSend, oppName, nameTag, winFx, OPC, KB, KB_DEF, vcode, kbSet, mapPrev, renderer, FPSC, meMesh, panTo, rerollQuest, tryWeapon, endTrial, oppSteps, BOT, BOT_LV, ST, statsUi, curSens, botThink, botGrid, PEND, showPend, eco: () => ECO, MAPS, MATCH_MAPS, questAdd, openShop, closeShop, pickMap, VMODELS, prevDrag, MS, NET, netLost, G, me, opp, K, pressed, WEAP, BOXES, lo, RT, STW, curST, REC, DR, POP, MST, mst, addXp, openSkins, closeSkins, setMap, hitTarget, drillStart, SKINS, startMatch, quitToMenu, claimHit, onNet, setMouse: v => { mouseL = v; if (v) me.fired = false; }, setMouseR: v => { mouseR = v; }, switchSlot, throwNade, wallNormal };
+window.NFPS = { mergeBoxes, matCache, ACH, ACHV, achCheck, introUi, coinUi, revealSkip: () => revealNow && revealNow(), qLeftTxt, qLeftUi, buildQuests, RM_N, killFeed, WICON, skTabSet, shopTab, mTab, onKill, nextMapK, CH, CHB, chStart, chEnd, MENU_V, menuMap, cdn: () => CDN, shareCode, loadShare, setTab, BEST, killSnd, MS_: MS, boardStep, TSPD, CROSS_COL, FX, SMOKES, burst, smokeCloud, HOLES, BST, addHole, resetSettings, RM, isWeekend, qReward, HIST, hemi, sun, LH, LOW_HP, QC, qcToggle, qcSend, oppName, nameTag, winFx, OPC, KB, KB_DEF, vcode, kbSet, mapPrev, renderer, FPSC, meMesh, panTo, rerollQuest, tryWeapon, endTrial, oppSteps, BOT, BOT_LV, ST, statsUi, curSens, botThink, botGrid, PEND, showPend, eco: () => ECO, MAPS, MATCH_MAPS, questAdd, openShop, closeShop, pickMap, VMODELS, prevDrag, MS, NET, netLost, G, me, opp, K, pressed, WEAP, BOXES, lo, RT, STW, curST, REC, DR, POP, MST, mst, addXp, openSkins, closeSkins, setMap, hitTarget, drillStart, SKINS, startMatch, quitToMenu, claimHit, onNet, setMouse: v => { mouseL = v; if (v) me.fired = false; }, setMouseR: v => { mouseR = v; }, switchSlot, throwNade, wallNormal };
 }
 
 </script>
