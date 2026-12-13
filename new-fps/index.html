@@ -103,7 +103,7 @@ button.ghost:hover{color:var(--ink);background:none;border-color:transparent}
 #sensV{width:48px;box-sizing:border-box;padding:3px 4px;font:inherit;font-size:13px;text-align:center;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:6px;color:var(--ink);-moz-appearance:textfield}#sensV::-webkit-inner-spin-button,#sensV::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .srow input{width:100%}.srow span{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
 .mtop{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
-.coin{display:inline-flex;align-items:center;gap:7px;font-weight:900;font-size:20px;font-variant-numeric:tabular-nums;color:var(--acc);white-space:nowrap}
+.cplus{position:absolute;right:0;top:-4px;font-weight:900;font-size:16px;color:var(--acc);pointer-events:none;animation:cpl 1.4s ease-out forwards}@keyframes cpl{0%{opacity:0;transform:translateY(6px)}15%{opacity:1}100%{opacity:0;transform:translateY(-22px)}}#bWrapAll{margin-top:10px;width:100%}.coin{position:relative;display:inline-flex;align-items:center;gap:7px;font-weight:900;font-size:20px;font-variant-numeric:tabular-nums;color:var(--acc);white-space:nowrap}
 .coin::before{content:'';width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff3b0,#ffd23f 45%,#b8860b);box-shadow:0 0 0 2px rgba(0,0,0,.35)}
 .chip.lock{opacity:.6;border-style:dashed}
 .chip.lock small{opacity:1;color:var(--acc)}
@@ -356,7 +356,7 @@ button.ghost:hover{color:var(--ink);background:none;border-color:transparent}
         <div class="mrow"><b id="mName"></b><span id="mLv"></span><span class="st" id="mStars"></span></div>
         <div class="xpbar"><i id="mXp"></i></div>
         <div class="mtabs" id="skTabs"><button data-k="s">스킨</button><button data-k="a">아우라</button><button data-k="r">래핑</button></div>
-        <div id="skinGrid" class="sg" data-kp="s"></div><div id="auraGrid" class="sg" data-kp="a"></div><div id="wrapGrid" class="sg" data-kp="r"></div>
+        <div id="skinGrid" class="sg" data-kp="s"></div><div id="auraGrid" class="sg" data-kp="a"></div><div id="wrapGrid" class="sg" data-kp="r"></div><button class="ghost hide" id="bWrapAll" data-kp="r"></button>
         <button id="bPrestige" class="hide">프레스티지</button>
       </div>
     </div>
@@ -2831,7 +2831,7 @@ function buildLoadout() {
   $('loadout').innerHTML = SLOT_OPTS.map((opts, i) => `<div title="${i + 1} · ${SLOT_NAMES[i]}"><div class="chips" aria-label="${SLOT_NAMES[i]}">${opts.map(w => owns(w)
     ? `<button class="chip ${lo[i] === w ? 'on' : ''}" data-s="${i}" data-w="${w}">${wIconHtml(w)}${WEAP[w].name}${lvTag(w)}</button>`
     : `<button class="chip lock" data-s="${i}" data-w="${w}">${wIconHtml(w)}${WEAP[w].name}<small>${PRICE[w]}</small></button>`).join('')}</div></div>`).join('');
-  buildMaps(); buildQuests(); $('coin').textContent = ECO.coin;
+  buildMaps(); buildQuests(); coinUi();
 }
 $('loadout').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -2883,6 +2883,12 @@ function botWUi() { $('botWPick').value = G.botW; $('botWPick').classList.toggle
 $('botWPick').addEventListener('change', () => { G.botW = $('botWPick').value; save('nfps_botw', G.botW); });
 botWUi();
 statsUi(); botRecUi();
+// 화폐 숫자: 늘었으면 "+N"이 잠깐 떠오름
+let coinShown = null;
+function coinUi() {
+  const el = $('coin'), d = coinShown === null ? 0 : ECO.coin - coinShown; coinShown = ECO.coin; el.textContent = ECO.coin;
+  if (d > 0) { const p = document.createElement('span'); p.className = 'cplus'; p.textContent = '+' + d; el.append(p); setTimeout(() => p.remove(), 1500); }
+}
 function buildQuests() {
   $('evtTag').classList.toggle('hide', !isWeekend());
   if (rollQuests()) {}
@@ -2991,7 +2997,7 @@ $('shopW').addEventListener('click', shopClick); $('shopR').addEventListener('cl
 $('bShop').onclick = () => openShop();
 $('bShopX').onclick = closeShop;
 $('shopOv').addEventListener('click', e => { if (e.target === $('shopOv')) closeShop(); });
-ecoUi = () => { if (G.mode === 'menu') { $('coin').textContent = ECO.coin; buildQuests(); } if (!$('shopOv').classList.contains('hide')) renderShop(); };
+ecoUi = () => { if (G.mode === 'menu') { coinUi(); buildQuests(); } if (!$('shopOv').classList.contains('hide')) renderShop(); };
 $('bHost').onclick = hostRoom;
 const roomLink = c => location.origin + location.pathname + '?room=' + c;
 $('bLink').onclick = () => {
@@ -3055,6 +3061,8 @@ function renderSkins() {
     const open = ECO.wraps.includes(i);
     return `<button class="sk ${cw === i ? 'on' : ''} ${open ? '' : 'lock'}" data-i="${i}" aria-disabled="${!open}"><i style="background:url(${WRAP_CV[i].toDataURL()}) center/cover"></i>${open ? r.n : '상점'}</button>`;
   }).join('');
+  const wa = $('bWrapAll'), cwi = wrapOf(skW), others = ECO.own.filter(w => w !== skW && wrapOf(w) !== cwi);
+  wa.classList.toggle('hide', cwi < 0 || !others.length); if (cwi >= 0) wa.textContent = `${WRAPS[cwi].n} 래핑을 내 무기 전부에 씌우기 (${others.length}개 더)`;
   const pb = $('bPrestige'); const canP = m.lv >= MST_MAX && m.pr < PR_MAX;
   pb.classList.toggle('hide', !canP);
   pb.textContent = prestArm ? '숙련도가 0으로 돌아가요. 한 번 더 누르면 진행' : `프레스티지 ${'★'.repeat(m.pr + 1)} · 새 아우라`;
@@ -3076,6 +3084,12 @@ $('wrapGrid').addEventListener('click', e => {
   if (i < 0) delete ECO.wr[skW]; else ECO.wr[skW] = i;
   saveEco(); applyLook(VMODELS[skW], skW); renderSkins();
 });
+// 지금 무기의 래핑을 내 무기 전부에 씌우기
+$('bWrapAll').onclick = () => {
+  const i = wrapOf(skW); if (i < 0 || !ECO.wraps.includes(i)) return;
+  for (const w of ECO.own) { ECO.wr[w] = i; if (VMODELS[w]) applyLook(VMODELS[w], w); }
+  saveEco(); renderSkins();
+};
 $('bPrestige').onclick = () => {
   const m = mst(skW); if (m.lv < MST_MAX || m.pr >= PR_MAX) return;
   if (!prestArm) { prestArm = true; renderSkins(); return; }
@@ -3231,7 +3245,7 @@ function frame() {
 buildLoadout();
 addEventListener('pagehide', () => { if (mstDirty) saveMst(); });
 requestAnimationFrame(frame);
-window.NFPS = { revealSkip: () => revealNow && revealNow(), qLeftTxt, qLeftUi, buildQuests, RM_N, killFeed, WICON, skTabSet, shopTab, mTab, onKill, nextMapK, CH, CHB, chStart, chEnd, MENU_V, menuMap, cdn: () => CDN, shareCode, loadShare, setTab, BEST, killSnd, MS_: MS, boardStep, TSPD, CROSS_COL, FX, SMOKES, burst, smokeCloud, HOLES, BST, addHole, resetSettings, RM, isWeekend, qReward, HIST, hemi, sun, LH, LOW_HP, QC, qcToggle, qcSend, oppName, nameTag, winFx, OPC, KB, KB_DEF, vcode, kbSet, mapPrev, renderer, FPSC, meMesh, panTo, rerollQuest, tryWeapon, endTrial, oppSteps, BOT, BOT_LV, ST, statsUi, curSens, botThink, botGrid, PEND, showPend, eco: () => ECO, MAPS, MATCH_MAPS, questAdd, openShop, closeShop, pickMap, VMODELS, prevDrag, MS, NET, netLost, G, me, opp, K, pressed, WEAP, BOXES, lo, RT, STW, curST, REC, DR, POP, MST, mst, addXp, openSkins, closeSkins, setMap, hitTarget, drillStart, SKINS, startMatch, quitToMenu, claimHit, onNet, setMouse: v => { mouseL = v; if (v) me.fired = false; }, setMouseR: v => { mouseR = v; }, switchSlot, throwNade, wallNormal };
+window.NFPS = { coinUi, revealSkip: () => revealNow && revealNow(), qLeftTxt, qLeftUi, buildQuests, RM_N, killFeed, WICON, skTabSet, shopTab, mTab, onKill, nextMapK, CH, CHB, chStart, chEnd, MENU_V, menuMap, cdn: () => CDN, shareCode, loadShare, setTab, BEST, killSnd, MS_: MS, boardStep, TSPD, CROSS_COL, FX, SMOKES, burst, smokeCloud, HOLES, BST, addHole, resetSettings, RM, isWeekend, qReward, HIST, hemi, sun, LH, LOW_HP, QC, qcToggle, qcSend, oppName, nameTag, winFx, OPC, KB, KB_DEF, vcode, kbSet, mapPrev, renderer, FPSC, meMesh, panTo, rerollQuest, tryWeapon, endTrial, oppSteps, BOT, BOT_LV, ST, statsUi, curSens, botThink, botGrid, PEND, showPend, eco: () => ECO, MAPS, MATCH_MAPS, questAdd, openShop, closeShop, pickMap, VMODELS, prevDrag, MS, NET, netLost, G, me, opp, K, pressed, WEAP, BOXES, lo, RT, STW, curST, REC, DR, POP, MST, mst, addXp, openSkins, closeSkins, setMap, hitTarget, drillStart, SKINS, startMatch, quitToMenu, claimHit, onNet, setMouse: v => { mouseL = v; if (v) me.fired = false; }, setMouseR: v => { mouseR = v; }, switchSlot, throwNade, wallNormal };
 }
 
 </script>
