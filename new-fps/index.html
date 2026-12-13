@@ -218,6 +218,8 @@ button.ghost:hover{color:var(--ink);background:none;border-color:transparent}
 #slotsHud span.on{background:var(--acc);color:#151100}
 #banner{position:absolute;left:50%;top:32%;transform:translate(-50%,-50%);text-align:center;font-size:clamp(28px,5vw,46px);white-space:nowrap}
 #banner small{display:block;font-size:16px;color:var(--dim)}
+#pauseInfo{font-size:13px;color:var(--dim);margin:-4px 0 12px;font-variant-numeric:tabular-nums}
+#shareRow{display:grid;grid-template-columns:1fr auto auto;gap:6px;margin-top:10px}#shareIn{min-width:0;padding:6px 8px;font:inherit;font-size:12px;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:8px;color:var(--ink)}
 #rlRing{position:absolute;left:50%;top:50%;width:44px;height:44px;transform:translate(-50%,-50%) rotate(-90deg);pointer-events:none}#rlRing.hide{display:none}
 #rlRing circle{fill:none;stroke-width:3}#rlRing .bg{stroke:rgba(0,0,0,.45)}#rlRing .fg{stroke:var(--acc);stroke-linecap:round}
 #pracWin{margin-top:4px}
@@ -335,6 +337,7 @@ button.ghost:hover{color:var(--ink);background:none;border-color:transparent}
     <div class="srow" data-tab="scr"><label>피해 숫자</label><div class="seg" id="dnSeg"><button data-n="1">켜기</button><button data-n="0">끄기</button></div><span></span></div>
     <div class="lbl" data-tab="scr">조준점</div>
     <div class="cgrid" id="crossGrid" data-tab="scr"></div>
+    <div id="shareRow"><input id="shareIn" placeholder="설정 코드" aria-label="설정 코드" spellcheck="false"><button class="ghost" id="bShareCopy">코드 복사</button><button class="ghost" id="bShareLoad">코드 넣기</button></div>
     <div class="row" style="justify-content:space-between;margin-top:12px"><span class="note" id="setNote" style="margin:0"></span><button class="ghost" id="bSetReset">설정 초기화</button></div>
   </div>
 </div>
@@ -393,6 +396,7 @@ button.ghost:hover{color:var(--ink);background:none;border-color:transparent}
   <div class="card" style="width:min(400px,100%)">
     <h1 id="pauseTitle">일시정지</h1>
     <p class="sub" id="pauseSub">화면을 클릭하면 계속해요.</p>
+    <div id="pauseInfo"></div>
     <div class="row"><button class="pri" id="bResume">계속하기</button><button id="bSet2">설정</button><button id="bKeys2">조작키</button><button id="bRestart" class="hide">다시 시작</button><button id="bResetStats" class="hide">기록 지우기</button><button id="bQuit">나가기</button></div>
   </div>
 </div>
@@ -1432,7 +1436,7 @@ function qcRecv(i) {
   if (G.phase === 'over') $('againNote').textContent = oppName() + ': ' + QC_TXT[i];
 }
 // Tab 누르고 있으면 이번 판 기록
-let boardKey = '', mapTagT = 0;
+let boardKey = '', mapTagT = 0, CDN = 0;
 function boardStep() {
   const el = $('board'); const on = !!K.Tab && (G.mode === 'online' || G.mode === 'practice') && G.phase !== 'over';
   if (!on) { if (!el.classList.contains('hide')) el.classList.add('hide'); boardKey = ''; return; }
@@ -1602,6 +1606,7 @@ document.addEventListener('pointerlockchange', () => {
   if (G.mode !== 'menu' && G.phase !== 'over') $('pause').classList.toggle('hide', locked);
   $('bResetStats').classList.toggle('hide', G.mode !== 'range');
   $('bRestart').classList.toggle('hide', G.mode !== 'range' && G.mode !== 'practice');
+  if (!locked) { const my = G.idx, sc = G.score || [0, 0]; $('pauseInfo').textContent = G.mode === 'range' ? '사격장' : G.mode === 'menu' ? '' : `${sc[my]} : ${sc[1 - my]} · ${MAP_NAMES[G.map] || ''} · ${G.round || 1}라운드 · vs ${oppName()}`; }
   if (!locked) { mouseL = mouseR = false; } else closeSet();
 });
 function lock() {
@@ -1661,6 +1666,23 @@ G.setTab = 'ctl';
 function setTab(t) { G.setTab = t; for (const b of $('setTabs').children) b.classList.toggle('on', b.dataset.t === t); for (const el of $('setOv').querySelectorAll('[data-tab]')) el.classList.toggle('toff', el.dataset.tab !== t); }
 for (const b of $('setTabs').children) b.onclick = () => setTab(b.dataset.t);
 setTab('ctl');
+// 설정 코드: 감도·조준점·화면 설정을 한 줄로 주고받기
+function shareCode() { const a = [1, +G.sens.toFixed(2), +G.sensPad.toFixed(2), +G.scopeS.toFixed(2), G.fov, G.cross, G.crossC, +G.csz.toFixed(1), ['red', 'yellow', 'purple'].indexOf(G.opc), +G.bri.toFixed(2), +G.shake.toFixed(2)]; return 'NF-' + btoa(a.join(',')).replace(/=+$/, ''); }
+function loadShare(code) {
+  let a; try { const t = String(code).trim(); if (!t.startsWith('NF-')) return false; a = atob(t.slice(3)).split(',').map(Number); } catch (e) { return false; }
+  if (a.length !== 11 || a[0] !== 1 || a.some(v => !isFinite(v))) return false;
+  const sl = (id, v) => { $(id).value = v; $(id).dispatchEvent(new Event('input')); };
+  const sg = (id, sel) => { const b = $(id).querySelector(sel); if (b) b.click(); };
+  const c = (v, lo, hi) => Math.min(hi, Math.max(lo, v)); const dev = G.dev;
+  sg('devSeg', '[data-d="pad"]'); sl('sens', c(a[2], 0.2, 3)); sg('devSeg', '[data-d="mouse"]'); sl('sens', c(a[1], 0.2, 3)); sg('devSeg', `[data-d="${dev}"]`);
+  sl('scopeIn', c(a[3], 0.3, 1.5)); sl('fovIn', Math.round(c(a[4], 70, 110))); sl('cszIn', Math.round(c(a[7], 0.5, 2) * 10) * 10);
+  sl('briIn', Math.round(c(a[9], 0.7, 1.5) * 20) * 5); sl('shakeIn', Math.round(c(a[10], 0, 1) * 20) * 5);
+  sg('crossGrid', `[data-i="${c(a[5] | 0, 0, 3)}"]`); sg('ccSeg', `[data-c="${c(a[6] | 0, 0, 3)}"]`); sg('opcSeg', `[data-c="${['red', 'yellow', 'purple'][c(a[8] | 0, 0, 2)]}"]`);
+  return true;
+}
+$('bShareCopy').onclick = () => { const code = shareCode(); $('shareIn').value = code; $('shareIn').select(); let ok = false; try { if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(code).catch(() => {}); ok = true; } } catch (e) {} $('setNote').textContent = ok ? '코드를 복사했어요' : '코드를 골라서 복사해 주세요'; };
+$('bShareLoad').onclick = () => { $('setNote').textContent = loadShare($('shareIn').value) ? '코드대로 설정을 바꿨어요' : '코드를 읽을 수 없어요'; };
+$('shareIn').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') $('bShareLoad').click(); });
 function resetSettings() {
   const sl = (id, v) => { $(id).value = v; $(id).dispatchEvent(new Event('input')); };
   const sg = (id, sel) => { const b = $(id).querySelector(sel); if (b) b.click(); };
@@ -2465,7 +2487,8 @@ function updateHud(dt) {
     if (G.phase === 'over') showOver();
     lastPh = G.phase;
   }
-  if (G.phase === 'pre') { showBanner('라운드 ' + G.round, Math.ceil(G.t) + '', 0.2); }
+  if (G.phase === 'pre') { showBanner('라운드 ' + G.round, Math.ceil(G.t) + '', 0.2); const n = Math.ceil(G.t); if (n !== CDN && n >= 1 && n <= 3) { CDN = n; try { tn(660, 0.09, 0.22, 'sine'); } catch (e) {} } }
+  else if (CDN) { if (G.phase === 'live' && CDN === 1) { try { tn(1320, 0.2, 0.28, 'sine'); } catch (e) {} } CDN = 0; }
   bannerT -= dt; $('banner').style.opacity = bannerT > 0 ? Math.min(1, bannerT * 4) : 0;
   // 연장전 위치 표시
   const om = $('otmark');
@@ -3080,7 +3103,7 @@ function frame() {
 buildLoadout();
 addEventListener('pagehide', () => { if (mstDirty) saveMst(); });
 requestAnimationFrame(frame);
-window.NFPS = { setTab, BEST, killSnd, MS_: MS, boardStep, TSPD, CROSS_COL, FX, SMOKES, burst, smokeCloud, HOLES, BST, addHole, resetSettings, RM, isWeekend, qReward, HIST, hemi, sun, LH, LOW_HP, QC, qcToggle, qcSend, oppName, nameTag, winFx, OPC, KB, KB_DEF, vcode, kbSet, mapPrev, renderer, FPSC, meMesh, panTo, rerollQuest, tryWeapon, endTrial, oppSteps, BOT, BOT_LV, ST, statsUi, curSens, botThink, botGrid, PEND, showPend, eco: () => ECO, MAPS, MATCH_MAPS, questAdd, openShop, closeShop, pickMap, VMODELS, prevDrag, MS, NET, netLost, G, me, opp, K, pressed, WEAP, BOXES, lo, RT, STW, curST, REC, DR, POP, MST, mst, addXp, openSkins, closeSkins, setMap, hitTarget, drillStart, SKINS, startMatch, quitToMenu, claimHit, onNet, setMouse: v => { mouseL = v; if (v) me.fired = false; }, setMouseR: v => { mouseR = v; }, switchSlot, throwNade, wallNormal };
+window.NFPS = { cdn: () => CDN, shareCode, loadShare, setTab, BEST, killSnd, MS_: MS, boardStep, TSPD, CROSS_COL, FX, SMOKES, burst, smokeCloud, HOLES, BST, addHole, resetSettings, RM, isWeekend, qReward, HIST, hemi, sun, LH, LOW_HP, QC, qcToggle, qcSend, oppName, nameTag, winFx, OPC, KB, KB_DEF, vcode, kbSet, mapPrev, renderer, FPSC, meMesh, panTo, rerollQuest, tryWeapon, endTrial, oppSteps, BOT, BOT_LV, ST, statsUi, curSens, botThink, botGrid, PEND, showPend, eco: () => ECO, MAPS, MATCH_MAPS, questAdd, openShop, closeShop, pickMap, VMODELS, prevDrag, MS, NET, netLost, G, me, opp, K, pressed, WEAP, BOXES, lo, RT, STW, curST, REC, DR, POP, MST, mst, addXp, openSkins, closeSkins, setMap, hitTarget, drillStart, SKINS, startMatch, quitToMenu, claimHit, onNet, setMouse: v => { mouseL = v; if (v) me.fired = false; }, setMouseR: v => { mouseR = v; }, switchSlot, throwNade, wallNormal };
 }
 
 </script>
