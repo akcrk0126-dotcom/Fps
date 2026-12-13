@@ -172,8 +172,8 @@ button.ghost:hover{color:var(--ink);background:none;border-color:transparent}
 #boxOv.reveal .lres{opacity:1;transform:translate(-50%,-50%) scale(1);transition:transform .45s cubic-bezier(.2,1.6,.4,1) .15s,opacity .2s .15s}
 .lres .sw{width:120px;height:120px;border-radius:22px;background-size:cover;image-rendering:pixelated;box-shadow:0 0 0 3px rgba(255,255,255,.85),0 0 50px rgba(255,210,63,.7)}
 .lres b{font-size:30px;font-weight:900}.lres small{color:var(--dim);font-size:14px;min-height:1.2em}
-#bBoxOk{position:absolute;bottom:4%;opacity:0;pointer-events:none;transition:opacity .3s}
-#boxOv.reveal #bBoxOk{opacity:1;pointer-events:auto;transition-delay:.6s}
+.boxbtns{position:absolute;bottom:4%;display:flex;gap:10px;opacity:0;pointer-events:none;transition:opacity .3s}
+#boxOv.reveal .boxbtns{opacity:1;pointer-events:auto;transition-delay:.6s}
 .olog{display:flex;flex-direction:column;gap:4px;margin:8px 0;max-height:190px;overflow:auto;text-align:left;font-size:13px;font-weight:700}
 .olog div{display:grid;grid-template-columns:34px 44px 1fr;gap:8px;padding:5px 10px;border-radius:8px;background:rgba(255,255,255,.04)}
 .olog .w b{color:var(--me)}.olog .l b{color:var(--op)}.olog small{color:var(--dim);font-weight:600}
@@ -379,7 +379,7 @@ button.ghost:hover{color:var(--ink);background:none;border-color:transparent}
     <div class="rays"></div><div class="bflash"></div>
     <div class="lbox" id="lootBox"><i class="lid"></i><i class="band"></i></div>
     <div class="lres" id="lootRes"><span class="sw" id="lootSw"></span><b id="lootName"></b><small id="lootNote"></small></div>
-    <button class="pri" id="bBoxOk">확인</button>
+    <div class="boxbtns"><button class="ghost hide" id="bBoxWear"></button><button class="pri" id="bBoxOk">확인</button></div>
   </div>
 </div>
 
@@ -2945,15 +2945,22 @@ function playReveal(bg, name, note, glow, done) {
   $('lootSw').style.background = bg; $('lootSw').style.backgroundSize = 'cover';
   $('lootSw').style.boxShadow = `0 0 0 3px rgba(255,255,255,.85),0 0 ${glow ? 80 : 50}px ${glow || 'rgba(255,210,63,.7)'}`;
   $('lootName').textContent = name; $('lootNote').textContent = note;
+  $('bBoxWear').classList.add('hide');
   ov.classList.remove('hide');
   audioInit();
   try { for (let k = 0; k < 6; k++) tn(220 + k * 60, 0.06, 0.12, 'square', null, k * 0.22); } catch (e) {}
-  setTimeout(() => {
+  let shown = false;
+  const show = () => {
+    if (shown) return; shown = true; clearTimeout(revealTo); revealNow = null;
     bx.classList.add('gone'); ov.classList.add('reveal');
     try { tn(523, 0.15, 0.3, 'triangle'); tn(784, 0.2, 0.3, 'triangle', null, 0.08); tn(1046, 0.4, 0.3, 'triangle', null, 0.16); } catch (e) {}
     if (done) done();
-  }, TEST ? 10 : 1500);
+  };
+  revealNow = show; revealTo = setTimeout(show, TEST ? 10 : 1500);
 }
+let revealTo = null, revealNow = null;
+// 박스 연출 건너뛰기: 흔들리는 중에 화면을 누르면 바로 열림
+$('boxOv').addEventListener('click', e => { if (revealNow && !e.target.closest('button')) revealNow(); });
 function showPend() {
   if (boxBusy || !PEND.length || G.mode !== 'menu') return;
   const p = PEND.shift(), sk = SKINS[p.i]; if (!sk) return;
@@ -2967,9 +2974,17 @@ function openBox() {
   if (dup) ECO.coin += BOX_DUP; else ECO.wraps.push(i);
   saveEco(); renderShop();
   playReveal(`url(${WRAP_CV[i].toDataURL()}) center/cover`, WRAPS[i].n, dup ? `이미 있어서 ${BOX_DUP} 돌려받았어요` : '새 래핑! 스킨 화면에서 씌울 수 있어요', '', () => questAdd('wrap', 1));
+  if (!dup) { const w = lo[0], b = $('bBoxWear'); boxWear = { i, w }; b.textContent = `${WEAP[w].name}에 바로 씌우기`; b.disabled = false; b.classList.remove('hide'); }
 }
 function closeBox() { if (!$('boxOv').classList.contains('reveal')) return; $('boxOv').classList.add('hide'); $('boxOv').classList.remove('reveal'); boxBusy = false; if (!$('shopOv').classList.contains('hide')) renderShop(); setTimeout(showPend, 250); }
 $('bBox').onclick = openBox; $('bBoxOk').onclick = closeBox;
+let boxWear = null;
+// 박스에서 나온 새 래핑을 첫 번째 칸 무기에 바로 씌우기
+$('bBoxWear').onclick = () => {
+  if (!boxWear || !ECO.wraps.includes(boxWear.i)) return;
+  ECO.wr[boxWear.w] = boxWear.i; saveEco(); if (VMODELS[boxWear.w]) applyLook(VMODELS[boxWear.w], boxWear.w);
+  const b = $('bBoxWear'); b.textContent = '씌웠어요'; b.disabled = true; boxWear = null;
+};
 $('quests').addEventListener('click', e => { const b = e.target.closest('.qrr'); if (b && rerollQuest(+b.dataset.i)) ecoUi(); });
 $('shopMsg').addEventListener('click', e => { const b = e.target.closest('.tryb'); if (b) tryWeapon(b.dataset.w); });
 $('shopW').addEventListener('click', shopClick); $('shopR').addEventListener('click', shopClick);
@@ -3216,7 +3231,7 @@ function frame() {
 buildLoadout();
 addEventListener('pagehide', () => { if (mstDirty) saveMst(); });
 requestAnimationFrame(frame);
-window.NFPS = { qLeftTxt, qLeftUi, buildQuests, RM_N, killFeed, WICON, skTabSet, shopTab, mTab, onKill, nextMapK, CH, CHB, chStart, chEnd, MENU_V, menuMap, cdn: () => CDN, shareCode, loadShare, setTab, BEST, killSnd, MS_: MS, boardStep, TSPD, CROSS_COL, FX, SMOKES, burst, smokeCloud, HOLES, BST, addHole, resetSettings, RM, isWeekend, qReward, HIST, hemi, sun, LH, LOW_HP, QC, qcToggle, qcSend, oppName, nameTag, winFx, OPC, KB, KB_DEF, vcode, kbSet, mapPrev, renderer, FPSC, meMesh, panTo, rerollQuest, tryWeapon, endTrial, oppSteps, BOT, BOT_LV, ST, statsUi, curSens, botThink, botGrid, PEND, showPend, eco: () => ECO, MAPS, MATCH_MAPS, questAdd, openShop, closeShop, pickMap, VMODELS, prevDrag, MS, NET, netLost, G, me, opp, K, pressed, WEAP, BOXES, lo, RT, STW, curST, REC, DR, POP, MST, mst, addXp, openSkins, closeSkins, setMap, hitTarget, drillStart, SKINS, startMatch, quitToMenu, claimHit, onNet, setMouse: v => { mouseL = v; if (v) me.fired = false; }, setMouseR: v => { mouseR = v; }, switchSlot, throwNade, wallNormal };
+window.NFPS = { revealSkip: () => revealNow && revealNow(), qLeftTxt, qLeftUi, buildQuests, RM_N, killFeed, WICON, skTabSet, shopTab, mTab, onKill, nextMapK, CH, CHB, chStart, chEnd, MENU_V, menuMap, cdn: () => CDN, shareCode, loadShare, setTab, BEST, killSnd, MS_: MS, boardStep, TSPD, CROSS_COL, FX, SMOKES, burst, smokeCloud, HOLES, BST, addHole, resetSettings, RM, isWeekend, qReward, HIST, hemi, sun, LH, LOW_HP, QC, qcToggle, qcSend, oppName, nameTag, winFx, OPC, KB, KB_DEF, vcode, kbSet, mapPrev, renderer, FPSC, meMesh, panTo, rerollQuest, tryWeapon, endTrial, oppSteps, BOT, BOT_LV, ST, statsUi, curSens, botThink, botGrid, PEND, showPend, eco: () => ECO, MAPS, MATCH_MAPS, questAdd, openShop, closeShop, pickMap, VMODELS, prevDrag, MS, NET, netLost, G, me, opp, K, pressed, WEAP, BOXES, lo, RT, STW, curST, REC, DR, POP, MST, mst, addXp, openSkins, closeSkins, setMap, hitTarget, drillStart, SKINS, startMatch, quitToMenu, claimHit, onNet, setMouse: v => { mouseL = v; if (v) me.fired = false; }, setMouseR: v => { mouseR = v; }, switchSlot, throwNade, wallNormal };
 }
 
 </script>
