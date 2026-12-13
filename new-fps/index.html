@@ -223,7 +223,7 @@ button.ghost:hover{color:var(--ink);background:none;border-color:transparent}
 #rlRing{position:absolute;left:50%;top:50%;width:44px;height:44px;transform:translate(-50%,-50%) rotate(-90deg);pointer-events:none}#rlRing.hide{display:none}
 #rlRing circle{fill:none;stroke-width:3}#rlRing .bg{stroke:rgba(0,0,0,.45)}#rlRing .fg{stroke:var(--acc);stroke-linecap:round}
 #pracWin{margin-top:4px}
-#setTabs{margin:4px 0 6px}#setOv [data-tab].toff{display:none}
+#setTabs{margin:4px 0 6px}#setOv [data-tab].toff{display:none}#setOv:not(.showmore) .srow.more{display:none}#bMoreSet{display:block;margin:6px auto 2px;font-size:12px;padding:5px 14px}
 #mapTag{position:absolute;left:50%;top:20%;transform:translateX(-50%);text-align:center;font-size:clamp(30px,6vw,56px);font-weight:900;letter-spacing:.04em;pointer-events:none;opacity:0;transition:opacity .4s}#mapTag small{display:block;font-size:13px;font-weight:600;color:var(--dim);letter-spacing:.2em}#mapTag.on{opacity:1}
 #feed{position:absolute;right:14px;top:10px;text-align:right;font-size:13px}
 #otmark{position:absolute;width:0;height:0;display:none}
@@ -323,25 +323,26 @@ button.ghost:hover{color:var(--ink);background:none;border-color:transparent}
     <div class="srow" data-tab="scr"><label for="fovIn">시야각</label><input id="fovIn" type="range" min="70" max="110" step="1" value="90"><span id="fovV">90</span></div>
     <div class="srow" data-tab="snd"><label for="volIn">소리</label><input id="volIn" type="range" min="0" max="100" step="1" value="100"><span id="volV">100</span></div>
     <div class="srow" data-tab="snd"><label for="gunIn">총소리</label><input id="gunIn" type="range" min="0" max="150" step="5" value="100"><span id="gunV">100</span></div>
-    <div class="srow" data-tab="snd"><label for="stepIn">발소리</label><input id="stepIn" type="range" min="0" max="150" step="5" value="100"><span id="stepV">100</span></div>
+    <div class="srow more" data-tab="snd"><label for="stepIn">발소리</label><input id="stepIn" type="range" min="0" max="150" step="5" value="100"><span id="stepV">100</span></div>
     <div class="srow" data-tab="scr"><label for="briIn">밝기</label><input id="briIn" type="range" min="70" max="150" step="5" value="100"><span id="briV">100</span></div>
-    <div class="srow" data-tab="scr"><label>상대 색</label><div class="seg s3" id="opcSeg"><button data-c="red">빨강</button><button data-c="yellow">노랑</button><button data-c="purple">보라</button></div><span></span></div>
-    <div class="srow" data-tab="scr"><label>킬캠</label><div class="seg" id="kcSeg"><button data-k="1">켜기</button><button data-k="0">끄기</button></div><span></span></div>
+    <div class="srow more" data-tab="scr"><label>상대 색</label><div class="seg s3" id="opcSeg"><button data-c="red">빨강</button><button data-c="yellow">노랑</button><button data-c="purple">보라</button></div><span></span></div>
+    <div class="srow more" data-tab="scr"><label>킬캠</label><div class="seg" id="kcSeg"><button data-k="1">켜기</button><button data-k="0">끄기</button></div><span></span></div>
     <div class="srow" data-tab="scr"><label>그래픽</label><div class="seg s3" id="gfxSeg"><button data-q="low">낮음</button><button data-q="mid">보통</button><button data-q="high">높음</button></div><span></span></div>
-    <div class="srow" data-tab="scr"><label>프레임</label><div class="seg" id="fpsSeg"><button data-f="0">끄기</button><button data-f="1">켜기</button></div><span></span></div>
-    <div class="srow" data-tab="scr"><label for="shakeIn">흔들림</label><input id="shakeIn" type="range" min="0" max="100" step="5" value="100"><span id="shakeV">100</span></div>
+    <div class="srow more" data-tab="scr"><label>프레임</label><div class="seg" id="fpsSeg"><button data-f="0">끄기</button><button data-f="1">켜기</button></div><span></span></div>
+    <div class="srow more" data-tab="scr"><label for="shakeIn">흔들림</label><input id="shakeIn" type="range" min="0" max="100" step="5" value="100"><span id="shakeV">100</span></div>
     <div class="srow" data-tab="scr"><label>조준점 색</label><div class="seg s4" id="ccSeg"><button data-c="0" aria-label="흰색"><i class="cdot" style="background:#fff"></i></button><button data-c="1" aria-label="초록"><i class="cdot" style="background:#4dff7a"></i></button><button data-c="2" aria-label="노랑"><i class="cdot" style="background:#ffe14d"></i></button><button data-c="3" aria-label="하늘"><i class="cdot" style="background:#4de1ff"></i></button></div><span></span></div>
-    <div class="srow" data-tab="ctl"><label>표적 속도</label><div class="seg s3" id="tsSeg"><button data-s="0">느림</button><button data-s="1">보통</button><button data-s="2">빠름</button></div><span></span></div>
-    <div class="srow" data-tab="snd"><label>킬 소리</label><div class="seg s3" id="ksSeg"><button data-s="0">기본</button><button data-s="1">짧게</button><button data-s="2">끄기</button></div><span></span></div>
-    <div class="srow" data-tab="ctl"><label>헤드 연습</label><div class="seg" id="hoSeg"><button data-h="1">켜기</button><button data-h="0">끄기</button></div><span></span></div>
+    <div class="srow more" data-tab="ctl"><label>표적 속도</label><div class="seg s3" id="tsSeg"><button data-s="0">느림</button><button data-s="1">보통</button><button data-s="2">빠름</button></div><span></span></div>
+    <div class="srow more" data-tab="snd"><label>킬 소리</label><div class="seg s3" id="ksSeg"><button data-s="0">기본</button><button data-s="1">짧게</button><button data-s="2">끄기</button></div><span></span></div>
+    <div class="srow more" data-tab="ctl"><label>헤드 연습</label><div class="seg" id="hoSeg"><button data-h="1">켜기</button><button data-h="0">끄기</button></div><span></span></div>
     <div class="srow" data-tab="scr"><label for="cszIn">조준점 크기</label><input id="cszIn" type="range" min="50" max="200" step="10" value="100"><span id="cszV">100</span></div>
-    <div class="srow" data-tab="scr"><label>피해 숫자</label><div class="seg" id="dnSeg"><button data-n="1">켜기</button><button data-n="0">끄기</button></div><span></span></div>
-    <div class="srow" data-tab="ctl"><label>상하 반전</label><div class="seg" id="iySeg"><button data-y="1">켜기</button><button data-y="0">끄기</button></div><span></span></div>
-    <div class="srow" data-tab="scr"><label>들고 있는 무기</label><div class="seg" id="vmSeg"><button data-v="0">보이기</button><button data-v="1">숨기기</button></div><span></span></div>
-    <div class="srow" data-tab="scr"><label>히트마커</label><div class="seg" id="hmSeg"><button data-v="0">켜기</button><button data-v="1">끄기</button></div><span></span></div>
-    <div class="srow" data-tab="ctl"><label>무한 탄약</label><div class="seg" id="iaSeg"><button data-a="1">켜기</button><button data-a="0">끄기</button></div><span></span></div>
+    <div class="srow more" data-tab="scr"><label>피해 숫자</label><div class="seg" id="dnSeg"><button data-n="1">켜기</button><button data-n="0">끄기</button></div><span></span></div>
+    <div class="srow more" data-tab="ctl"><label>상하 반전</label><div class="seg" id="iySeg"><button data-y="1">켜기</button><button data-y="0">끄기</button></div><span></span></div>
+    <div class="srow more" data-tab="scr"><label>들고 있는 무기</label><div class="seg" id="vmSeg"><button data-v="0">보이기</button><button data-v="1">숨기기</button></div><span></span></div>
+    <div class="srow more" data-tab="scr"><label>히트마커</label><div class="seg" id="hmSeg"><button data-v="0">켜기</button><button data-v="1">끄기</button></div><span></span></div>
+    <div class="srow more" data-tab="ctl"><label>무한 탄약</label><div class="seg" id="iaSeg"><button data-a="1">켜기</button><button data-a="0">끄기</button></div><span></span></div>
     <div class="lbl" data-tab="scr">조준점</div>
     <div class="cgrid" id="crossGrid" data-tab="scr"></div>
+    <button class="ghost" id="bMoreSet">더 보기</button>
     <div id="shareRow"><input id="shareIn" placeholder="설정 코드" aria-label="설정 코드" spellcheck="false"><button class="ghost" id="bShareCopy">코드 복사</button><button class="ghost" id="bShareLoad">코드 넣기</button></div>
     <div class="row" style="justify-content:space-between;margin-top:12px"><span class="note" id="setNote" style="margin:0"></span><button class="ghost" id="bSetReset">설정 초기화</button></div>
   </div>
@@ -1677,7 +1678,9 @@ for (const b of $('fpsSeg').children) b.onclick = () => { G.showFps = b.dataset.
 gfxApply(); gfxUi();
 let setArm = false;
 G.setTab = 'ctl';
-function setTab(t) { G.setTab = t; for (const b of $('setTabs').children) b.classList.toggle('on', b.dataset.t === t); for (const el of $('setOv').querySelectorAll('[data-tab]')) el.classList.toggle('toff', el.dataset.tab !== t); }
+function setTab(t) { G.setTab = t; for (const b of $('setTabs').children) b.classList.toggle('on', b.dataset.t === t); for (const el of $('setOv').querySelectorAll('[data-tab]')) el.classList.toggle('toff', el.dataset.tab !== t); moreUi(); }
+function moreUi() { const n = $('setOv').querySelectorAll(`.srow.more[data-tab="${G.setTab}"]`).length, open = $('setOv').classList.contains('showmore'); $('bMoreSet').classList.toggle('hide', !n); $('bMoreSet').textContent = open ? '접기' : `더 보기 · ${n}개`; }
+$('bMoreSet').onclick = () => { $('setOv').classList.toggle('showmore'); moreUi(); };
 for (const b of $('setTabs').children) b.onclick = () => setTab(b.dataset.t);
 setTab('ctl');
 // 설정 코드: 감도·조준점·화면 설정을 한 줄로 주고받기
@@ -1790,7 +1793,7 @@ function applyCross() {
 }
 $('crossGrid').onclick = e => { const b = e.target.closest('button'); if (!b) return; G.cross = +b.dataset.i; save('nfps_cross', G.cross); applyCross(); };
 applyCross();
-const openSet = () => { setArm = false; $('setNote').textContent = ''; $('bSetReset').textContent = '설정 초기화'; $('setOv').classList.remove('hide'); }, closeSet = () => $('setOv').classList.add('hide');
+const openSet = () => { $('setOv').classList.remove('showmore'); moreUi(); setArm = false; $('setNote').textContent = ''; $('bSetReset').textContent = '설정 초기화'; $('setOv').classList.remove('hide'); }, closeSet = () => $('setOv').classList.add('hide');
 $('bSet').onclick = openSet; $('bSet2').onclick = openSet; $('bSetX').onclick = closeSet;
 $('setOv').addEventListener('click', e => { if (e.target === $('setOv')) closeSet(); });
 
