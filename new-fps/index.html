@@ -326,6 +326,7 @@ button.ghost:hover{color:var(--ink);background:none;border-color:transparent}
     <div class="srow"><label>킬 소리</label><div class="seg s3" id="ksSeg"><button data-s="0">기본</button><button data-s="1">짧게</button><button data-s="2">끄기</button></div><span></span></div>
     <div class="srow"><label>헤드 연습</label><div class="seg" id="hoSeg"><button data-h="1">켜기</button><button data-h="0">끄기</button></div><span></span></div>
     <div class="srow"><label for="cszIn">조준점 크기</label><input id="cszIn" type="range" min="50" max="200" step="10" value="100"><span id="cszV">100</span></div>
+    <div class="srow"><label>피해 숫자</label><div class="seg" id="dnSeg"><button data-n="1">켜기</button><button data-n="0">끄기</button></div><span></span></div>
     <div class="lbl">조준점</div>
     <div class="cgrid" id="crossGrid"></div>
     <div class="row" style="justify-content:space-between;margin-top:12px"><span class="note" id="setNote" style="margin:0"></span><button class="ghost" id="bSetReset">설정 초기화</button></div>
@@ -1651,7 +1652,7 @@ function resetSettings() {
   sg('devSeg', '[data-d="pad"]'); sl('sens', 1.8); sg('devSeg', '[data-d="mouse"]'); sl('sens', 1);
   sl('scopeIn', 0.8); sl('fovIn', 90); sl('volIn', 100); sl('stepIn', 100); sl('briIn', 100); sl('shakeIn', 100); sl('cszIn', 100);
   sg('opcSeg', '[data-c="red"]'); sg('kcSeg', '[data-k="1"]'); sg('gfxSeg', '[data-q="mid"]'); sg('fpsSeg', '[data-f="0"]');
-  sg('ccSeg', '[data-c="0"]'); sg('ksSeg', '[data-s="0"]'); sg('hoSeg', '[data-h="0"]'); sg('tsSeg', '[data-s="1"]');
+  sg('ccSeg', '[data-c="0"]'); sg('ksSeg', '[data-s="0"]'); sg('hoSeg', '[data-h="0"]'); sg('dnSeg', '[data-n="1"]'); sg('tsSeg', '[data-s="1"]');
   const c0 = $('crossGrid').querySelector('[data-i="0"]'); if (c0) c0.click();
 }
 $('bSetReset').onclick = () => {
@@ -1696,6 +1697,10 @@ for (const b of $('ccSeg').children) b.onclick = () => { G.crossC = +b.dataset.c
 ccUi();
 // 사격장 움직이는 표적 속도
 const TSPD = [0.6, 1, 1.4];
+G.dmgNum = load('nfps_dn', 1) ? 1 : 0;
+function dnUi() { for (const b of $('dnSeg').children) b.classList.toggle('on', +b.dataset.n === G.dmgNum); }
+for (const b of $('dnSeg').children) b.onclick = () => { G.dmgNum = +b.dataset.n; save('nfps_dn', G.dmgNum); dnUi(); if (!G.dmgNum) dmgT = 0; };
+dnUi();
 G.killSnd = load('nfps_ks', 0) | 0; if (!(G.killSnd >= 0 && G.killSnd <= 2)) G.killSnd = 0;
 function ksUi() { for (const b of $('ksSeg').children) b.classList.toggle('on', +b.dataset.s === G.killSnd); }
 for (const b of $('ksSeg').children) b.onclick = () => { G.killSnd = +b.dataset.s; save('nfps_ks', G.killSnd); ksUi(); if (G.killSnd !== 2) killSnd(); };
@@ -2225,6 +2230,13 @@ function makeTarget(kind, x, z, opt = {}) {
   g.position.set(x, 0, z); MAPS.range.grp.add(g);
   const t = { kind, pos: new V3(x, 0, z), vy: 0, hopT: 0.6, hp: MAX_HP, down: 0, fallA: 0, g, inner, body, head, flash: 0, x0: opt.x0, x1: opt.x1, sp: opt.sp || 0, dir: 1, turnT: 0, up: 1, life: 0, t0: 0, active: kind !== 'pop' };
   if (kind === 'pop') g.visible = false;
+  else { // 남은 체력 바 (맞았을 때만)
+    const bg = new THREE.Sprite(new THREE.SpriteMaterial({ color: 0x000000, transparent: true, opacity: 0.55, depthWrite: false }));
+    bg.scale.set(0.9, 0.09, 1); bg.position.y = 2.2; g.add(bg);
+    const fg = new THREE.Sprite(new THREE.SpriteMaterial({ color: 0x5dff8a, depthWrite: false }));
+    fg.center.set(0, 0.5); fg.scale.set(0.86, 0.06, 1); fg.position.set(-0.43, 2.2, 0.001); g.add(fg);
+    t.bar = { bg, fg }; bg.visible = fg.visible = false;
+  }
   RT.push(t); return t;
 }
 [10, 20, 35, 50, 75].forEach((d, i) => { const x = [-17, -13.5, -10, -6.5, -3][i]; makeTarget('static', x, -d); floorLabel(d + 'm', x, -d + 2.4, 3); });
@@ -2348,6 +2360,8 @@ function stepRange(dt) {
     t.fallA += ((t.down > 0 ? 1.45 : 0) - t.fallA) * Math.min(1, dt * 12);
     t.inner.rotation.x = -t.fallA;
     t.g.position.copy(t.pos); if (t.kind === 'pop') t.g.position.y = (t.up - 1) * 1.9;
+    if (t.bar) { const f = t.hp / MAX_HP, vis = t.down <= 0 && f < 1 && f > 0; t.bar.bg.visible = t.bar.fg.visible = vis;
+      if (vis) { t.bar.fg.scale.x = 0.86 * f; t.bar.fg.material.color.setHex(f > 0.5 ? 0x5dff8a : f > 0.25 ? 0xffd23f : 0xff5a5a); } }
     const e = t.flash > 0 ? 0x772222 : 0; t.body.material.emissive.setHex(e); t.head.material.emissive.setHex(e);
   }
   void tt;
@@ -2365,7 +2379,7 @@ const LOW_HP = 30, LH = { t: 0, last: 1 };
 let selfHurtT = 0, hitT = 0, dmgT = 0, killT = 0, ddT = 0, lastHp = MAX_HP, lastHpR = -1, bannerT = 0, bannerFixed = false;
 function hitMark(head, dmg) {
   hitT = 0.18; $('hitm').style.color = head ? '#ff4040' : '#ffffff';
-  $('dmgnum').textContent = '-' + dmg; $('dmgnum').style.color = head ? '#ff6060' : '#ffffff'; dmgT = 0.7;
+  if (G.dmgNum) { $('dmgnum').textContent = '-' + dmg; $('dmgnum').style.color = head ? '#ff6060' : '#ffffff'; dmgT = 0.7; }
   sfx(head ? 'head' : 'hit');
 }
 function showBanner(main, small, dur) { $('banner').innerHTML = ''; $('banner').append(main); if (small) { const s = document.createElement('small'); s.textContent = small; $('banner').append(s); } bannerT = dur; }
