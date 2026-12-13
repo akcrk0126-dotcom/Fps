@@ -188,7 +188,7 @@ button.ghost:hover{color:var(--ink);background:none;border-color:transparent}
 #tbar{display:flex;align-items:stretch;background:rgba(8,12,20,.55);border:1px solid rgba(255,255,255,.08);border-radius:12px;overflow:hidden}
 #tbar b{min-width:46px;padding:4px 12px;font-size:24px;font-weight:800;text-align:center;line-height:1.15}
 #sMe{background:rgba(64,170,255,.22);color:var(--me)}#sOp{background:rgba(255,90,90,.2);color:var(--op)}
-#timer{min-width:76px;padding:4px 12px;font-size:20px;font-weight:700;text-align:center;align-self:center;font-variant-numeric:tabular-nums}#timer.ot{color:var(--op)}
+#timer{min-width:76px;padding:4px 12px;font-size:20px;font-weight:700;text-align:center;align-self:center;font-variant-numeric:tabular-nums}#timer.ot{color:var(--op)}#timer.low{color:var(--op)}
 #rnd{display:flex;gap:14px;align-items:center;font-size:11px;color:var(--dim)}
 #rnd .pp{display:flex;gap:3px}#rnd .pp i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.16)}
 #rnd .pm i.f{background:var(--me)}#rnd .po i.f{background:var(--op)}
@@ -2494,10 +2494,10 @@ function updateHud(dt) {
   $('sMe').textContent = G.score[my]; $('sOp').textContent = G.score[op];
   const tm = $('timer');
   if (G.phase === 'ot') { tm.textContent = '연장 ' + fmtT(G.t); tm.className = 'ot'; }
-  else if (G.phase === 'live') { tm.textContent = fmtT(G.t); tm.className = ''; }
+  else if (G.phase === 'live') { tm.textContent = fmtT(G.t); tm.className = G.t <= 10 ? 'low' : ''; }
   else if (G.phase === 'pre') { tm.textContent = fmtT(ROUND_T); tm.className = ''; }
-  const pk = G.score[my] * 10 + G.score[op] + G.mode + (BOT.on ? BOT.lv.name : '');
-  if (rndKey !== pk) { rndKey = pk; const pips = (n, c) => `<span class="pp ${c}">${Array.from({ length: WIN }, (_, i) => `<i class="${i < n ? 'f' : ''}"></i>`).join('')}</span>`; $('rnd').innerHTML = pips(G.score[my], 'pm') + (G.mode === 'practice' ? `<span>${BOT.on ? '봇 ' + BOT.lv.name : '연습'}</span>` : '') + pips(G.score[op], 'po'); }
+  const pk = G.score[my] * 10 + G.score[op] + G.mode + (BOT.on ? BOT.lv.name : '') + winNeed();
+  if (rndKey !== pk) { rndKey = pk; const pips = (n, c) => `<span class="pp ${c}">${Array.from({ length: winNeed() }, (_, i) => `<i class="${i < n ? 'f' : ''}"></i>`).join('')}</span>`; $('rnd').innerHTML = pips(G.score[my], 'pm') + (G.mode === 'practice' ? `<span>${BOT.on ? '봇 ' + BOT.lv.name : '연습'}</span>` : '') + pips(G.score[op], 'po'); }
   const hp = G.hp[my]; $('hpnum').textContent = hp; $('hpfill').style.width = (hp / MAX_HP * 100) + '%';
   $('hpfill').style.background = hp > 60 ? 'var(--me)' : hp > 30 ? 'var(--acc)' : 'var(--op)';
   const k = curW(), w = WEAP[k];
