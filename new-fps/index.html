@@ -140,7 +140,7 @@ button.ghost:hover{color:var(--ink);background:none;border-color:transparent}
 .q b{color:var(--dim);font-variant-numeric:tabular-nums;font-size:12px}
 .q em{font-style:normal;color:var(--acc);font-size:12px}
 .tryb{display:block;margin:8px auto 0}
-.q.done{opacity:.45}.q.done span{text-decoration:line-through}
+.qfoot{font-size:12px;color:var(--dim);text-align:right;padding:2px 4px 0}.qfoot.all{color:var(--acc);font-weight:700}.q.done{opacity:.45}.q.done span{text-decoration:line-through}
 .q:has(.qrr){grid-template-columns:1fr auto auto auto}.qrr{min-height:0;padding:2px 8px;font-size:13px;line-height:1.4;border-radius:8px}
 .shopg{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin-bottom:16px}
 .si{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:10px 12px;min-height:76px;font-weight:800;font-size:14px;text-align:left}
@@ -2887,8 +2887,17 @@ function buildQuests() {
   $('evtTag').classList.toggle('hide', !isWeekend());
   if (rollQuests()) {}
   const canRr = ECO.rr !== dayKey();
-  $('quests').innerHTML = ECO.q.map((q, i) => `<div class="q ${q.done ? 'done' : ''}"><span>${qText(q)}</span><b>${q.g}/${q.n}</b><em>+${qReward(q.t)}</em>${canRr && !q.done ? `<button class="qrr" data-i="${i}" title="이 퀘스트 바꾸기 (하루 1번)" aria-label="이 퀘스트 바꾸기">↻</button>` : ''}<i style="width:${Math.round(q.g / q.n * 100)}%"></i></div>`).join('');
+  $('quests').innerHTML = ECO.q.map((q, i) => `<div class="q ${q.done ? 'done' : ''}"><span>${qText(q)}</span><b>${q.g}/${q.n}</b><em>+${qReward(q.t)}</em>${canRr && !q.done ? `<button class="qrr" data-i="${i}" title="이 퀘스트 바꾸기 (하루 1번)" aria-label="이 퀘스트 바꾸기">↻</button>` : ''}<i style="width:${Math.round(q.g / q.n * 100)}%"></i></div>`).join('') + '<div class="qfoot" id="qLeft"></div>';
+  qLeftUi();
 }
+// 새 퀘스트까지 남은 시간 (자정 기준), 다 깨면 완료 표시
+function qLeftTxt(ms) { const m = Math.max(1, Math.ceil(ms / 60000)), h = Math.floor(m / 60); return h ? (m % 60 ? `${h}시간 ${m % 60}분` : `${h}시간`) : `${m}분`; }
+function qLeftUi() {
+  const el = $('qLeft'); if (!el) return;
+  const d = new Date(), mid = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1), all = ECO.q.length && ECO.q.every(q => q.done);
+  el.textContent = (all ? '오늘 퀘스트 완료 · ' : '') + '새 퀘스트까지 ' + qLeftTxt(mid - d); el.classList.toggle('all', !!all);
+}
+setInterval(() => { if ($('menu').classList.contains('hide')) return; if (ECO.day !== dayKey()) buildQuests(); else qLeftUi(); }, 30000);
 // ---- 상점 ----
 let shopArm = '', shopFocus = '';
 function shopTab(t) { for (const b of $('shopTabs').children) b.classList.toggle('on', b.dataset.s === t); for (const el of $('shopOv').querySelectorAll('[data-sp]')) el.classList.toggle('moff', el.dataset.sp !== t); } // 상점 탭: 무기 / 래핑
@@ -3207,7 +3216,7 @@ function frame() {
 buildLoadout();
 addEventListener('pagehide', () => { if (mstDirty) saveMst(); });
 requestAnimationFrame(frame);
-window.NFPS = { RM_N, killFeed, WICON, skTabSet, shopTab, mTab, onKill, nextMapK, CH, CHB, chStart, chEnd, MENU_V, menuMap, cdn: () => CDN, shareCode, loadShare, setTab, BEST, killSnd, MS_: MS, boardStep, TSPD, CROSS_COL, FX, SMOKES, burst, smokeCloud, HOLES, BST, addHole, resetSettings, RM, isWeekend, qReward, HIST, hemi, sun, LH, LOW_HP, QC, qcToggle, qcSend, oppName, nameTag, winFx, OPC, KB, KB_DEF, vcode, kbSet, mapPrev, renderer, FPSC, meMesh, panTo, rerollQuest, tryWeapon, endTrial, oppSteps, BOT, BOT_LV, ST, statsUi, curSens, botThink, botGrid, PEND, showPend, eco: () => ECO, MAPS, MATCH_MAPS, questAdd, openShop, closeShop, pickMap, VMODELS, prevDrag, MS, NET, netLost, G, me, opp, K, pressed, WEAP, BOXES, lo, RT, STW, curST, REC, DR, POP, MST, mst, addXp, openSkins, closeSkins, setMap, hitTarget, drillStart, SKINS, startMatch, quitToMenu, claimHit, onNet, setMouse: v => { mouseL = v; if (v) me.fired = false; }, setMouseR: v => { mouseR = v; }, switchSlot, throwNade, wallNormal };
+window.NFPS = { qLeftTxt, qLeftUi, buildQuests, RM_N, killFeed, WICON, skTabSet, shopTab, mTab, onKill, nextMapK, CH, CHB, chStart, chEnd, MENU_V, menuMap, cdn: () => CDN, shareCode, loadShare, setTab, BEST, killSnd, MS_: MS, boardStep, TSPD, CROSS_COL, FX, SMOKES, burst, smokeCloud, HOLES, BST, addHole, resetSettings, RM, isWeekend, qReward, HIST, hemi, sun, LH, LOW_HP, QC, qcToggle, qcSend, oppName, nameTag, winFx, OPC, KB, KB_DEF, vcode, kbSet, mapPrev, renderer, FPSC, meMesh, panTo, rerollQuest, tryWeapon, endTrial, oppSteps, BOT, BOT_LV, ST, statsUi, curSens, botThink, botGrid, PEND, showPend, eco: () => ECO, MAPS, MATCH_MAPS, questAdd, openShop, closeShop, pickMap, VMODELS, prevDrag, MS, NET, netLost, G, me, opp, K, pressed, WEAP, BOXES, lo, RT, STW, curST, REC, DR, POP, MST, mst, addXp, openSkins, closeSkins, setMap, hitTarget, drillStart, SKINS, startMatch, quitToMenu, claimHit, onNet, setMouse: v => { mouseL = v; if (v) me.fired = false; }, setMouseR: v => { mouseR = v; }, switchSlot, throwNade, wallNormal };
 }
 
 </script>
