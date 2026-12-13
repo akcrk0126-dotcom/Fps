@@ -622,7 +622,8 @@ function questAdd(t, amt = 1, w) {
 }
 
 // ================= 렌더 =================
-const renderer = new THREE.WebGLRenderer({ antialias: true });
+const AA_ON = load('nfps_gfx', 'mid') !== 'low'; // 낮음은 가장자리 보정 끔 (켤 때 정해짐)
+const renderer = new THREE.WebGLRenderer({ antialias: AA_ON });
 renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
 renderer.autoClear = false;
 $('game').appendChild(renderer.domElement);
@@ -1731,7 +1732,7 @@ G.gfx = ['low', 'mid', 'high'].includes(load('nfps_gfx', 'mid')) ? load('nfps_gf
 G.showFps = !!load('nfps_fps', 0);
 function gfxApply() { renderer.setPixelRatio(G.gfx === 'low' ? 0.6 : G.gfx === 'high' ? Math.min(devicePixelRatio || 1, 2) : 1); resize(); }
 function gfxUi() { for (const b of $('gfxSeg').children) b.classList.toggle('on', b.dataset.q === G.gfx); for (const b of $('fpsSeg').children) b.classList.toggle('on', +b.dataset.f === (G.showFps ? 1 : 0)); $('fpsTag').classList.toggle('hide', !G.showFps); }
-for (const b of $('gfxSeg').children) b.onclick = () => { G.gfx = b.dataset.q; save('nfps_gfx', G.gfx); gfxApply(); gfxUi(); };
+for (const b of $('gfxSeg').children) b.onclick = () => { G.gfx = b.dataset.q; save('nfps_gfx', G.gfx); gfxApply(); gfxUi(); $('setNote').textContent = (G.gfx === 'low') === AA_ON ? '새로고침하면 전부 적용돼요' : ''; };
 for (const b of $('fpsSeg').children) b.onclick = () => { G.showFps = b.dataset.f === '1'; save('nfps_fps', G.showFps ? 1 : 0); gfxUi(); };
 gfxApply(); gfxUi();
 let setArm = false;
@@ -3290,7 +3291,7 @@ function frame() {
 buildLoadout();
 addEventListener('pagehide', () => { if (mstDirty) saveMst(); });
 requestAnimationFrame(frame);
-window.NFPS = { mergeBoxes, matCache, ACH, ACHV, achCheck, introUi, coinUi, revealSkip: () => revealNow && revealNow(), qLeftTxt, qLeftUi, buildQuests, RM_N, killFeed, WICON, skTabSet, shopTab, mTab, onKill, nextMapK, CH, CHB, chStart, chEnd, MENU_V, menuMap, cdn: () => CDN, shareCode, loadShare, setTab, BEST, killSnd, MS_: MS, boardStep, TSPD, CROSS_COL, FX, SMOKES, burst, smokeCloud, HOLES, BST, addHole, resetSettings, RM, isWeekend, qReward, HIST, hemi, sun, LH, LOW_HP, QC, qcToggle, qcSend, oppName, nameTag, winFx, OPC, KB, KB_DEF, vcode, kbSet, mapPrev, renderer, FPSC, meMesh, panTo, rerollQuest, tryWeapon, endTrial, oppSteps, BOT, BOT_LV, ST, statsUi, curSens, botThink, botGrid, PEND, showPend, eco: () => ECO, MAPS, MATCH_MAPS, questAdd, openShop, closeShop, pickMap, VMODELS, prevDrag, MS, NET, netLost, G, me, opp, K, pressed, WEAP, BOXES, lo, RT, STW, curST, REC, DR, POP, MST, mst, addXp, openSkins, closeSkins, setMap, hitTarget, drillStart, SKINS, startMatch, quitToMenu, claimHit, onNet, setMouse: v => { mouseL = v; if (v) me.fired = false; }, setMouseR: v => { mouseR = v; }, switchSlot, throwNade, wallNormal };
+window.NFPS = { AA_ON, mergeBoxes, matCache, ACH, ACHV, achCheck, introUi, coinUi, revealSkip: () => revealNow && revealNow(), qLeftTxt, qLeftUi, buildQuests, RM_N, killFeed, WICON, skTabSet, shopTab, mTab, onKill, nextMapK, CH, CHB, chStart, chEnd, MENU_V, menuMap, cdn: () => CDN, shareCode, loadShare, setTab, BEST, killSnd, MS_: MS, boardStep, TSPD, CROSS_COL, FX, SMOKES, burst, smokeCloud, HOLES, BST, addHole, resetSettings, RM, isWeekend, qReward, HIST, hemi, sun, LH, LOW_HP, QC, qcToggle, qcSend, oppName, nameTag, winFx, OPC, KB, KB_DEF, vcode, kbSet, mapPrev, renderer, FPSC, meMesh, panTo, rerollQuest, tryWeapon, endTrial, oppSteps, BOT, BOT_LV, ST, statsUi, curSens, botThink, botGrid, PEND, showPend, eco: () => ECO, MAPS, MATCH_MAPS, questAdd, openShop, closeShop, pickMap, VMODELS, prevDrag, MS, NET, netLost, G, me, opp, K, pressed, WEAP, BOXES, lo, RT, STW, curST, REC, DR, POP, MST, mst, addXp, openSkins, closeSkins, setMap, hitTarget, drillStart, SKINS, startMatch, quitToMenu, claimHit, onNet, setMouse: v => { mouseL = v; if (v) me.fired = false; }, setMouseR: v => { mouseR = v; }, switchSlot, throwNade, wallNormal };
 }
 
 </script>
