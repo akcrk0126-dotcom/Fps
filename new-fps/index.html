@@ -548,7 +548,7 @@ const ST = Object.assign({ g: 0, w: 0, k: 0, d: 0, sh: 0, hi: 0, he: 0, far: 0 }
 const ST_KW = ST.kw; delete ST.kw;
 for (const k in ST) ST[k] = Math.max(0, ST[k] | 0);
 // 무기별 킬 (친구전)
-ST.kw = {}; if (ST_KW && typeof ST_KW === 'object') for (const w in ST_KW) if (WEAP[w]) ST.kw[w] = Math.max(0, ST_KW[w] | 0);
+ST.kw = {}; if (ST_KW && typeof ST_KW === 'object') for (const w in ST_KW) if (Object.hasOwn(WEAP, w)) ST.kw[w] = Math.max(0, ST_KW[w] | 0);
 const HIST = (() => { const v = load('nfps_hist', []); return Array.isArray(v) ? v.filter(h => h && typeof h === 'object').slice(0, 10) : []; })();
 function histUi() {
   const el = document.getElementById('histList'); if (!el) return;
@@ -1487,11 +1487,11 @@ function winFx() {
 function onKill(k) {
   const mine = k.k === G.idx && k.v !== G.idx;
   const dd = mine ? me.pos.distanceTo(opp.pos) : 0;
-  if (mine) { MS.k++; if (k.w) MS.kw[k.w] = (MS.kw[k.w] || 0) + 1; if (isFinite(dd)) MS.far = Math.max(MS.far || 0, dd); } if (k.v === G.idx) MS.d++;
+  if (mine) { MS.k++; if (Object.hasOwn(WEAP, k.w)) MS.kw[k.w] = (MS.kw[k.w] || 0) + 1; if (isFinite(dd)) MS.far = Math.max(MS.far || 0, dd); } if (k.v === G.idx) MS.d++;
   killFeed(k, mine);
   if (mine) { killSnd(); addXp(k.w, 100); killT = 0.55; if (k.h && !k.back) { if (G.killSnd === 0) try { tn(1568, 0.12, 0.3, 'square'); tn(2093, 0.22, 0.25, 'triangle', null, 0.07); } catch (e) {} $('killm').style.color = 'var(--acc)'; } else $('killm').style.color = ''; }
   if (mine && G.mode === 'online') { MS.coin += COIN_KILL; addCoin(COIN_KILL); questAdd('kill', 1); questAdd('wkill', 1, k.w); }
-  if (G.mode === 'online') { if (mine) { ST.k++; if (WEAP[k.w]) ST.kw[k.w] = (ST.kw[k.w] || 0) + 1; if (isFinite(dd)) ST.far = Math.max(ST.far, dd); } if (k.v === G.idx) ST.d++; save('nfps_st', ST); statsUi(); }
+  if (G.mode === 'online') { if (mine) { ST.k++; if (Object.hasOwn(WEAP, k.w)) ST.kw[k.w] = (ST.kw[k.w] || 0) + 1; if (isFinite(dd)) ST.far = Math.max(ST.far, dd); } if (k.v === G.idx) ST.d++; save('nfps_st', ST); statsUi(); }
   G.lastKill = { w: WEAP[k.w] ? k.w : '', r: G.round, self: k.k === k.v };
   if (k.v === G.idx && k.k !== G.idx && WEAP[k.w]) G.death = { hp: Math.max(0, G.hp[k.k] | 0), w: k.w, r: G.round };
 }
@@ -2964,14 +2964,15 @@ function playReveal(bg, name, note, glow, done) {
   try { for (let k = 0; k < 6; k++) tn(220 + k * 60, 0.06, 0.12, 'square', null, k * 0.22); } catch (e) {}
   let shown = false;
   const show = () => {
-    if (shown) return; shown = true; clearTimeout(revealTo); revealNow = null;
+    if (shown) return; shown = true; clearTimeout(revealTo); revealNow = null; revealAt = performance.now();
     bx.classList.add('gone'); ov.classList.add('reveal');
     try { tn(523, 0.15, 0.3, 'triangle'); tn(784, 0.2, 0.3, 'triangle', null, 0.08); tn(1046, 0.4, 0.3, 'triangle', null, 0.16); } catch (e) {}
     if (done) done();
   };
   revealNow = show; revealTo = setTimeout(show, TEST ? 10 : 1500);
 }
-let revealTo = null, revealNow = null;
+let revealTo = null, revealNow = null, revealAt = 0;
+const revealFresh = () => performance.now() - revealAt < (TEST ? 0 : 600); // 건너뛴 직후 두 번째 클릭이 안 보이는 버튼에 닿지 않게
 // 박스 연출 건너뛰기: 흔들리는 중에 화면을 누르면 바로 열림
 $('boxOv').addEventListener('click', e => { if (revealNow && !e.target.closest('button')) revealNow(); });
 function showPend() {
@@ -2989,12 +2990,12 @@ function openBox() {
   playReveal(`url(${WRAP_CV[i].toDataURL()}) center/cover`, WRAPS[i].n, dup ? `이미 있어서 ${BOX_DUP} 돌려받았어요` : '새 래핑! 스킨 화면에서 씌울 수 있어요', '', () => questAdd('wrap', 1));
   if (!dup) { const w = lo[0], b = $('bBoxWear'); boxWear = { i, w }; b.textContent = `${WEAP[w].name}에 바로 씌우기`; b.disabled = false; b.classList.remove('hide'); }
 }
-function closeBox() { if (!$('boxOv').classList.contains('reveal')) return; $('boxOv').classList.add('hide'); $('boxOv').classList.remove('reveal'); boxBusy = false; if (!$('shopOv').classList.contains('hide')) renderShop(); setTimeout(showPend, 250); }
+function closeBox() { if (!$('boxOv').classList.contains('reveal') || revealFresh()) return; $('boxOv').classList.add('hide'); $('boxOv').classList.remove('reveal'); boxBusy = false; if (!$('shopOv').classList.contains('hide')) renderShop(); setTimeout(showPend, 250); }
 $('bBox').onclick = openBox; $('bBoxOk').onclick = closeBox;
 let boxWear = null;
 // 박스에서 나온 새 래핑을 첫 번째 칸 무기에 바로 씌우기
 $('bBoxWear').onclick = () => {
-  if (!boxWear || !ECO.wraps.includes(boxWear.i)) return;
+  if (!boxWear || !ECO.wraps.includes(boxWear.i) || revealFresh()) return;
   ECO.wr[boxWear.w] = boxWear.i; saveEco(); if (VMODELS[boxWear.w]) applyLook(VMODELS[boxWear.w], boxWear.w);
   const b = $('bBoxWear'); b.textContent = '씌웠어요'; b.disabled = true; boxWear = null;
 };
@@ -3156,7 +3157,7 @@ function startMatch(mode, host, map) {
   if (mode !== 'range') endTrial();
   if (!MATCH_MAPS.includes(map)) map = 'arena';
   setMap(mode === 'range' ? 'range' : map); G.map = map;
-  $('skins').classList.add('hide'); $('shopOv').classList.add('hide'); $('boxOv').classList.add('hide'); boxBusy = false; closeKeys(); closeSet();
+  $('skins').classList.add('hide'); $('shopOv').classList.add('hide'); $('boxOv').classList.add('hide'); boxBusy = false; clearTimeout(revealTo); revealNow = null; closeKeys(); closeSet();
   G.mode = mode; G.host = host; G.idx = host ? 0 : 1; G.netWait = 0; G.rmMe = G.rmOpp = false; G.ping = mode === 'online' && G.ping > 0 ? G.ping : 0; MS.shots = MS.hits = MS.heads = MS.dmg = MS.coin = MS.k = MS.d = 0; MS.kw = {}; MS.far = 0; G.paid = false;
   G.score = [0, 0]; G.round = 0; G.hp = [MAX_HP, MAX_HP]; G.phase = 'wait'; G.t = 0; lastPh = ''; G.log = []; G.death = null; G.lastKill = null; G.kcHid = false; meMesh.visible = false;
   opp.mesh.visible = mode !== 'range'; opp.mesh.userData.mats[0].color.set(OPC[G.opc]); opp.sk = 0; opp.au = 0; opp.wr = -1;
