@@ -117,6 +117,9 @@ button.ghost:hover{color:var(--ink);background:none;border-color:transparent}
 .qcrow{display:flex;gap:6px;justify-content:center;margin-top:8px;flex-wrap:wrap}.qcrow button{min-height:30px;padding:3px 12px;font-size:13px}
 .conf{position:fixed;top:-20px;width:9px;height:14px;z-index:25;pointer-events:none;animation:confF linear forwards}
 @keyframes confF{to{transform:translate(var(--dx),110vh) rotate(var(--r))}}
+#lowhp{position:fixed;inset:0;pointer-events:none;z-index:9;opacity:0;box-shadow:inset 0 0 90px 24px rgba(230,20,20,.7)}
+#ammoTip{position:absolute;left:50%;top:calc(50% + 46px);transform:translateX(-50%);font-size:14px;color:var(--acc)}#ammoTip.out{color:var(--op)}
+#ammoTip kbd{font:inherit;font-weight:800;background:rgba(255,255,255,.14);border-radius:6px;padding:0 7px;margin-right:6px;color:var(--ink)}
 #fpsTag{position:absolute;right:14px;bottom:10px;font-size:11px;color:var(--dim);font-variant-numeric:tabular-nums}
 #mapPrev{display:block;width:100%;height:84px;margin-top:6px;border-radius:8px;background:rgba(255,255,255,.04)}.seg button{min-height:36px;padding:6px}.seg button.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
 .strow{display:flex;gap:14px;flex-wrap:wrap;font-weight:700}.strow small{color:var(--dim);font-weight:600;margin-left:4px}
@@ -220,7 +223,7 @@ button.ghost:hover{color:var(--ink);background:none;border-color:transparent}
 <div id="hud" class="hide">
   <div id="top"><div id="tbar"><b id="sMe">0</b><div id="timer">2:00</div><b id="sOp">0</b></div><div id="rnd"></div></div>
   <div id="rtop" class="hide"><div><div id="rAcc">–</div><small>명중률</small></div><div class="rst"><span>명중</span><b id="rHit">0 / 0</b><span>헤드</span><b id="rHead">–</b><span>반응</span><b id="rRt">–</b></div></div>
-  <div id="rhint" class="hide"><kbd id="rhintK">T</kbd>반응속도 훈련</div><div id="fpsTag" class="hide"></div><div id="qcBox" class="hide"></div>
+  <div id="rhint" class="hide"><kbd id="rhintK">T</kbd>반응속도 훈련</div><div id="fpsTag" class="hide"></div><div id="ammoTip" class="hide"></div><div id="qcBox" class="hide"></div>
   <div id="feed"></div><div id="ping" class="hide"></div>
   <div id="cross"></div><div id="cue"></div><div id="killm"></div><div id="dmgdir"></div><div id="hitm"></div><div id="dmgnum"></div>
   <div id="otmark"><i></i><b></b></div>
@@ -229,7 +232,7 @@ button.ghost:hover{color:var(--ink);background:none;border-color:transparent}
   <div id="hpbox"><div id="hprow"><div id="hpnum">150</div><div id="hpbar"><div id="hpfill"></div></div></div><div id="stam" class="hide"></div></div>
   <div id="wbox"><div id="wname">돌격소총</div><div id="ammo">30 / 30</div><div id="slotsHud"></div></div>
 </div>
-<div id="scope"></div><div id="vig"></div><div id="flash"></div>
+<div id="scope"></div><div id="lowhp"></div><div id="vig"></div><div id="flash"></div>
 
 <div id="menu" class="ov menu">
   <div class="mwrap">
@@ -1309,7 +1312,7 @@ function applyDamage(target, dmg, attacker, info) {
   broadcastRS();
   if (G.hp[target] <= 0) {
     const killer = attacker === target ? 1 - target : attacker;
-    const k = { t: 'kill', k: attacker, v: target, w: info.w, back: info.back ? 1 : 0 };
+    const k = { t: 'kill', k: attacker, v: target, w: info.w, back: info.back ? 1 : 0, h: info.part === 'head' ? 1 : 0 };
     onKill(k); send(k);
     endRound(killer, 'kill');
   }
@@ -1386,9 +1389,9 @@ function winFx() {
 function onKill(k) {
   const mine = k.k === G.idx && k.v !== G.idx;
   const txt = k.k === k.v ? (k.v === G.idx ? '내 수류탄에 당함' : '상대가 자기 수류탄에 당함') :
-    (mine ? oppName() + ' 처치' : oppName() + '에게 처치됨') + ' · ' + WEAP[k.w].name + (k.back ? ' 백스탭' : '');
+    (mine ? oppName() + ' 처치' : oppName() + '에게 처치됨') + ' · ' + WEAP[k.w].name + (k.back ? ' 백스탭' : '') + (k.h && !k.back ? ' · 헤드샷' : '');
   addFeed(txt, mine ? 'var(--me)' : 'var(--op)');
-  if (mine) { sfx('kill'); addXp(k.w, 100); killT = 0.55; }
+  if (mine) { sfx('kill'); addXp(k.w, 100); killT = 0.55; if (k.h && !k.back) { try { tn(1568, 0.12, 0.3, 'square'); tn(2093, 0.22, 0.25, 'triangle', null, 0.07); } catch (e) {} $('killm').style.color = 'var(--acc)'; } else $('killm').style.color = ''; }
   if (mine && G.mode === 'online') { MS.coin += COIN_KILL; addCoin(COIN_KILL); questAdd('kill', 1); questAdd('wkill', 1, k.w); }
   if (G.mode === 'online') { if (mine) ST.k++; if (k.v === G.idx) ST.d++; save('nfps_st', ST); statsUi(); }
   G.lastKill = { w: WEAP[k.w] ? k.w : '', r: G.round, self: k.k === k.v };
@@ -2210,6 +2213,7 @@ function updateRangeHud() {
 }
 
 // ================= HUD =================
+const LOW_HP = 30, LH = { t: 0, last: 1 };
 let selfHurtT = 0, hitT = 0, dmgT = 0, killT = 0, ddT = 0, lastHp = MAX_HP, lastHpR = -1, bannerT = 0, bannerFixed = false;
 function hitMark(head, dmg) {
   hitT = 0.18; $('hitm').style.color = head ? '#ff4040' : '#ffffff';
@@ -2257,6 +2261,16 @@ function updateHud(dt) {
   $('scope').style.display = me.scoped ? 'block' : 'none';
   $('cross').style.display = me.scoped ? 'none' : 'block'; $('cue').style.display = me.scoped ? 'none' : 'block';
   const vg = $('vig'); vg.style.opacity = Math.max(0, (+vg.style.opacity || 0) - dt * 1.5);
+  { const low = G.mode !== 'range' && alive() && hp <= LOW_HP && (G.phase === 'live' || G.phase === 'ot');
+    LH.t += dt * (hp <= 15 ? 1.6 : 1.15);
+    const ph = LH.t % 1; $('lowhp').style.opacity = low ? (0.35 + 0.45 * Math.max(Math.exp(-ph * 9), 0.7 * Math.exp(-Math.abs(ph - 0.22) * 9))).toFixed(3) : 0;
+    if (low && LH.last > ph) { try { tn(58, 0.12, 0.55, 'sine', 40); tn(52, 0.14, 0.45, 'sine', 36, 0.2); } catch (e) {} }
+    LH.last = low ? ph : 1; }
+  { const gun = w.type === 'gun' && alive() && !rl && G.phase !== 'over'; const a = gun ? me.ammo[k] : 99;
+    const show = gun && a <= Math.max(1, Math.floor(w.mag * 0.25));
+    const tip = !show ? '' : a <= 0 ? `<kbd>${keyName(KB.reload)}</kbd>탄약 없음` : `<kbd>${keyName(KB.reload)}</kbd>재장전`;
+    if ($('ammoTip').innerHTML !== tip) $('ammoTip').innerHTML = tip;
+    $('ammoTip').classList.toggle('hide', !show); $('ammoTip').classList.toggle('out', show && a <= 0); }
   $('dead').classList.toggle('hide', alive() || G.phase === 'end' || G.phase === 'over');
   // 라운드 배너
   if (G.phase !== lastPh) {
@@ -2267,7 +2281,8 @@ function updateHud(dt) {
       G.log.push({ r: G.round, win: G.win === my, why: G.why, w: G.why === 'kill' && lk ? lk.w : '' });
       const why = { kill: '처치', hp: '시간 종료 · 남은 체력', ot: '연장전 종료 · 남은 체력', rand: '연장전도 동점 · 무작위' }[G.why] || '';
       const di = G.death && G.death.r === G.round && G.win !== my && G.why === 'kill' ? `처치당함 · 상대 체력 ${G.death.hp} · ${WEAP[G.death.w].name}` : why;
-      showBanner(G.win === my ? '라운드 승리' : '라운드 패배', di, END_T);
+      let stk = 0; for (let i = G.log.length - 1; i >= 0 && G.log[i].win; i--) stk++;
+      showBanner(G.win === my ? (stk >= 2 ? `라운드 승리 · ${stk}연승` : '라운드 승리') : '라운드 패배', di, END_T);
     }
     if (G.phase === 'over') showOver();
     lastPh = G.phase;
@@ -2866,7 +2881,7 @@ function frame() {
 buildLoadout();
 addEventListener('pagehide', () => { if (mstDirty) saveMst(); });
 requestAnimationFrame(frame);
-window.NFPS = { QC, qcToggle, qcSend, oppName, nameTag, winFx, OPC, KB, KB_DEF, vcode, kbSet, mapPrev, renderer, FPSC, meMesh, panTo, rerollQuest, tryWeapon, endTrial, oppSteps, BOT, BOT_LV, ST, statsUi, curSens, botThink, botGrid, PEND, showPend, eco: () => ECO, MAPS, MATCH_MAPS, questAdd, openShop, closeShop, pickMap, VMODELS, prevDrag, MS, NET, netLost, G, me, opp, K, pressed, WEAP, BOXES, lo, RT, STW, curST, REC, DR, POP, MST, mst, addXp, openSkins, closeSkins, setMap, hitTarget, drillStart, SKINS, startMatch, quitToMenu, claimHit, onNet, setMouse: v => { mouseL = v; if (v) me.fired = false; }, setMouseR: v => { mouseR = v; }, switchSlot, throwNade, wallNormal };
+window.NFPS = { LH, LOW_HP, QC, qcToggle, qcSend, oppName, nameTag, winFx, OPC, KB, KB_DEF, vcode, kbSet, mapPrev, renderer, FPSC, meMesh, panTo, rerollQuest, tryWeapon, endTrial, oppSteps, BOT, BOT_LV, ST, statsUi, curSens, botThink, botGrid, PEND, showPend, eco: () => ECO, MAPS, MATCH_MAPS, questAdd, openShop, closeShop, pickMap, VMODELS, prevDrag, MS, NET, netLost, G, me, opp, K, pressed, WEAP, BOXES, lo, RT, STW, curST, REC, DR, POP, MST, mst, addXp, openSkins, closeSkins, setMap, hitTarget, drillStart, SKINS, startMatch, quitToMenu, claimHit, onNet, setMouse: v => { mouseL = v; if (v) me.fired = false; }, setMouseR: v => { mouseR = v; }, switchSlot, throwNade, wallNormal };
 }
 
 </script>
