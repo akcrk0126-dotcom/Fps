@@ -125,6 +125,8 @@ button.ghost:hover{color:var(--ink);background:none;border-color:transparent}
 #rmis{position:absolute;top:74px;left:50%;transform:translateX(-50%);font-size:12px;color:var(--dim);display:flex;gap:14px}#rmis b{color:var(--ink)}#rmis .ok b{color:var(--acc)}
 .evt{color:var(--acc);font-size:11px;font-weight:800;margin-left:6px;letter-spacing:0}
 #botRec{font-size:12px;color:var(--dim);margin-top:4px;min-height:1.2em}
+#botWPick{margin-top:4px}
+#botWPick.hide{display:none}
 #fpsTag{position:absolute;right:14px;bottom:10px;font-size:11px;color:var(--dim);font-variant-numeric:tabular-nums}
 #mapPrev{display:block;width:100%;height:84px;margin-top:6px;border-radius:8px;background:rgba(255,255,255,.04)}.seg button{min-height:36px;padding:6px}.seg button.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
 .strow{display:flex;gap:14px;flex-wrap:wrap;font-weight:700}.strow small{color:var(--dim);font-weight:600;margin-left:4px}
@@ -255,7 +257,7 @@ button.ghost:hover{color:var(--ink);background:none;border-color:transparent}
       <div class="col">
         <div><div class="lbl">닉네임</div><input type="text" id="nickIn" maxlength="10" placeholder="닉네임" aria-label="닉네임" autocomplete="off"></div>
         <div><div class="lbl">맵</div><select id="mapPick" aria-label="맵"></select><canvas id="mapPrev" width="320" height="168"></canvas></div>
-        <div><div class="lbl">연습 상대</div><select id="botPick" aria-label="연습 상대"><option value="off">허수아비</option><option value="easy">봇 쉬움</option><option value="normal">봇 보통</option><option value="hard">봇 어려움</option><option value="insane">봇 매우 어려움</option></select><div id="botRec"></div></div>
+        <div><div class="lbl">연습 상대</div><select id="botPick" aria-label="연습 상대"><option value="off">허수아비</option><option value="easy">봇 쉬움</option><option value="normal">봇 보통</option><option value="hard">봇 어려움</option><option value="insane">봇 매우 어려움</option></select><select id="botWPick" aria-label="봇 무기"><option value="rnd">봇 무기 무작위</option><option value="ar">돌격소총</option><option value="smg">기관단총</option><option value="sg">샷건</option><option value="sr">저격총</option></select><div id="botRec"></div></div>
         <div class="slots" id="loadout"></div>
         <div><div class="lbl">오늘의 퀘스트<span class="evt hide" id="evtTag">주말 2배</span></div><div class="qlist" id="quests"></div></div>
         <div><div class="lbl">전적</div><div class="strow" id="stRow"></div></div>
@@ -1237,6 +1239,7 @@ function tracer(a, b, color = 0xffe6a0) {
 }
 const partGeo = new THREE.BoxGeometry(0.08, 0.08, 0.08);
 function burst(p, color, n = 8, spd = 4, life = 0.45) {
+  if (G.gfx === 'low') n = Math.max(1, Math.ceil(n / 3));
   const mat = new THREE.MeshBasicMaterial({ color, transparent: true });
   for (let i = 0; i < n; i++) {
     const m = new THREE.Mesh(partGeo, mat); m.position.copy(p); scene.add(m);
@@ -1248,12 +1251,14 @@ function boomFx(p, color = 0xffaa33, r = 5) {
   m.position.copy(p); scene.add(m); FX.push({ o: m, life: 0.4, max: 0.4, grow: r, fade: true });
 }
 const SMOKES = [];
+const SMOKE_GEO_LO = new THREE.SphereGeometry(1, 6, 4);
 function smokeCloud(p) {
   const grp = new THREE.Group(); grp.position.copy(p); scene.add(grp);
   const mat = new THREE.MeshLambertMaterial({ color: 0xd6d8dc, transparent: true, opacity: 0.0, depthWrite: false });
-  for (let i = 0; i < 16; i++) {
-    const s = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 8), mat);
-    s.position.set((Math.random() - .5) * 6, Math.random() * 3 + 0.8, (Math.random() - .5) * 6); s.userData.s = 1.6 + Math.random() * 1.2; s.scale.setScalar(0.1); grp.add(s);
+  const lo = G.gfx === 'low', N = lo ? 8 : 16;
+  for (let i = 0; i < N; i++) {
+    const s = new THREE.Mesh(lo ? SMOKE_GEO_LO : new THREE.SphereGeometry(1, 10, 8), mat);
+    s.position.set((Math.random() - .5) * 6, Math.random() * 3 + 0.8, (Math.random() - .5) * 6); s.userData.s = (1.6 + Math.random() * 1.2) * (lo ? 1.25 : 1); s.scale.setScalar(0.1); grp.add(s);
   }
   SMOKES.push({ g: grp, mat, t: 0, life: 12 });
 }
@@ -2661,7 +2666,11 @@ function mapPrev() {
 $('mapPick').addEventListener('change', () => { G.mapPick = $('mapPick').value; save('nfps_map', G.mapPick); mapPrev(); });
 if (!BOT_LV[G.botPick] && G.botPick !== 'off') G.botPick = 'normal';
 $('botPick').value = G.botPick;
-$('botPick').addEventListener('change', () => { G.botPick = $('botPick').value; save('nfps_bot', G.botPick); botRecUi(); });
+$('botPick').addEventListener('change', () => { G.botPick = $('botPick').value; save('nfps_bot', G.botPick); botRecUi(); botWUi(); });
+G.botW = load('nfps_botw', 'rnd'); if (!BOT_W[G.botW]) G.botW = 'rnd';
+function botWUi() { $('botWPick').value = G.botW; $('botWPick').classList.toggle('hide', G.botPick === 'off'); }
+$('botWPick').addEventListener('change', () => { G.botW = $('botWPick').value; save('nfps_botw', G.botW); });
+botWUi();
 statsUi(); botRecUi();
 function buildQuests() {
   $('evtTag').classList.toggle('hide', !isWeekend());
@@ -2889,7 +2898,7 @@ function startMatch(mode, host, map) {
   G.score = [0, 0]; G.round = 0; G.hp = [MAX_HP, MAX_HP]; G.phase = 'wait'; G.t = 0; lastPh = ''; G.log = []; G.death = null; G.lastKill = null; G.kcHid = false; meMesh.visible = false;
   opp.mesh.visible = mode !== 'range'; opp.mesh.userData.mats[0].color.set(OPC[G.opc]); opp.sk = 0; opp.au = 0; opp.wr = -1;
   BOT.on = mode === 'practice' && G.botPick !== 'off'; BOT.lv = BOT_LV[G.botPick] || BOT_LV.normal; BOT.grid = null; BOT.grids.clear();
-  BOT.w = BOT.on ? Object.keys(BOT_W)[Math.floor(Math.random() * 4)] : 'ar';
+  BOT.w = !BOT.on ? 'ar' : BOT_W[G.botW] ? G.botW : Object.keys(BOT_W)[Math.floor(Math.random() * 4)];
   G.fxDone = false; G.botRec = false; if (mode !== 'online') G.oppNick = ''; QC.open = false; qcUi(); nameTagSet();
   opp.w = mode === 'practice' ? BOT.w : G.oppLo[0];
   if (mode === 'practice') G.oppLo = DEFAULT_LO.slice();
@@ -2976,7 +2985,7 @@ function frame() {
 buildLoadout();
 addEventListener('pagehide', () => { if (mstDirty) saveMst(); });
 requestAnimationFrame(frame);
-window.NFPS = { HOLES, BST, addHole, resetSettings, RM, isWeekend, qReward, HIST, hemi, sun, LH, LOW_HP, QC, qcToggle, qcSend, oppName, nameTag, winFx, OPC, KB, KB_DEF, vcode, kbSet, mapPrev, renderer, FPSC, meMesh, panTo, rerollQuest, tryWeapon, endTrial, oppSteps, BOT, BOT_LV, ST, statsUi, curSens, botThink, botGrid, PEND, showPend, eco: () => ECO, MAPS, MATCH_MAPS, questAdd, openShop, closeShop, pickMap, VMODELS, prevDrag, MS, NET, netLost, G, me, opp, K, pressed, WEAP, BOXES, lo, RT, STW, curST, REC, DR, POP, MST, mst, addXp, openSkins, closeSkins, setMap, hitTarget, drillStart, SKINS, startMatch, quitToMenu, claimHit, onNet, setMouse: v => { mouseL = v; if (v) me.fired = false; }, setMouseR: v => { mouseR = v; }, switchSlot, throwNade, wallNormal };
+window.NFPS = { FX, SMOKES, burst, smokeCloud, HOLES, BST, addHole, resetSettings, RM, isWeekend, qReward, HIST, hemi, sun, LH, LOW_HP, QC, qcToggle, qcSend, oppName, nameTag, winFx, OPC, KB, KB_DEF, vcode, kbSet, mapPrev, renderer, FPSC, meMesh, panTo, rerollQuest, tryWeapon, endTrial, oppSteps, BOT, BOT_LV, ST, statsUi, curSens, botThink, botGrid, PEND, showPend, eco: () => ECO, MAPS, MATCH_MAPS, questAdd, openShop, closeShop, pickMap, VMODELS, prevDrag, MS, NET, netLost, G, me, opp, K, pressed, WEAP, BOXES, lo, RT, STW, curST, REC, DR, POP, MST, mst, addXp, openSkins, closeSkins, setMap, hitTarget, drillStart, SKINS, startMatch, quitToMenu, claimHit, onNet, setMouse: v => { mouseL = v; if (v) me.fired = false; }, setMouseR: v => { mouseR = v; }, switchSlot, throwNade, wallNormal };
 }
 
 </script>
