@@ -120,6 +120,8 @@ button.ghost:hover{color:var(--ink);background:none;border-color:transparent}
 #lowhp{position:fixed;inset:0;pointer-events:none;z-index:9;opacity:0;box-shadow:inset 0 0 90px 24px rgba(230,20,20,.7)}
 #ammoTip{position:absolute;left:50%;top:calc(50% + 46px);transform:translateX(-50%);font-size:14px;color:var(--acc)}#ammoTip.out{color:var(--op)}
 #ammoTip kbd{font:inherit;font-weight:800;background:rgba(255,255,255,.14);border-radius:6px;padding:0 7px;margin-right:6px;color:var(--ink)}
+.hist{display:grid;gap:6px;margin-top:8px;max-height:60vh;overflow:auto}.hist div{display:grid;grid-template-columns:28px 52px 1fr auto;gap:8px;align-items:center;padding:6px 10px;border-radius:8px;background:rgba(255,255,255,.05);font-size:14px}
+.hist b.w{color:var(--me)}.hist b.l{color:var(--op)}.hist small{color:var(--dim)}
 #fpsTag{position:absolute;right:14px;bottom:10px;font-size:11px;color:var(--dim);font-variant-numeric:tabular-nums}
 #mapPrev{display:block;width:100%;height:84px;margin-top:6px;border-radius:8px;background:rgba(255,255,255,.04)}.seg button{min-height:36px;padding:6px}.seg button.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
 .strow{display:flex;gap:14px;flex-wrap:wrap;font-weight:700}.strow small{color:var(--dim);font-weight:600;margin-left:4px}
@@ -254,7 +256,7 @@ button.ghost:hover{color:var(--ink);background:none;border-color:transparent}
         <div class="slots" id="loadout"></div>
         <div><div class="lbl">오늘의 퀘스트</div><div class="qlist" id="quests"></div></div>
         <div><div class="lbl">전적</div><div class="strow" id="stRow"></div></div>
-        <div class="row"><button class="ghost" id="bSet">설정</button><button class="ghost" id="bKeys">조작키</button></div>
+        <div class="row"><button class="ghost" id="bSet">설정</button><button class="ghost" id="bKeys">조작키</button><button class="ghost" id="bHist">최근 기록</button></div>
         <p id="frameNote" class="note hide">이 미리보기에선 온라인이 막혀 있어요. 웹사이트 주소로 열어 주세요.</p>
         <p id="touchNote" class="note hide">아직 PC 전용이에요.</p>
       </div>
@@ -286,13 +288,23 @@ button.ghost:hover{color:var(--ink);background:none;border-color:transparent}
   </div>
 </div>
 
+<div id="histOv" class="ov hide">
+  <div class="card" style="width:min(440px,100%)">
+    <div class="shead"><h1>최근 기록</h1><button class="x" id="bHistX" aria-label="닫기">✕</button></div>
+    <div class="hist" id="histList"></div>
+  </div>
+</div>
+
 <div id="setOv" class="ov hide">
   <div class="card" style="width:min(440px,100%)">
     <div class="shead"><h1>설정</h1><button class="x" id="bSetX" aria-label="닫기">✕</button></div>
     <div class="srow"><label>입력</label><div class="seg" id="devSeg"><button data-d="mouse">마우스</button><button data-d="pad">트랙패드</button></div><span></span></div>
     <div class="srow"><label for="sens">감도</label><input id="sens" type="range" min="0.2" max="3" step="0.05" value="1"><span id="sensV">1.00</span></div>
+    <div class="srow"><label for="scopeIn">조준경 감도</label><input id="scopeIn" type="range" min="0.3" max="1.5" step="0.05" value="0.8"><span id="scopeV">0.80</span></div>
     <div class="srow"><label for="fovIn">시야각</label><input id="fovIn" type="range" min="70" max="110" step="1" value="90"><span id="fovV">90</span></div>
     <div class="srow"><label for="volIn">소리</label><input id="volIn" type="range" min="0" max="100" step="1" value="100"><span id="volV">100</span></div>
+    <div class="srow"><label for="stepIn">발소리</label><input id="stepIn" type="range" min="0" max="150" step="5" value="100"><span id="stepV">100</span></div>
+    <div class="srow"><label for="briIn">밝기</label><input id="briIn" type="range" min="70" max="150" step="5" value="100"><span id="briV">100</span></div>
     <div class="srow"><label>상대 색</label><div class="seg s3" id="opcSeg"><button data-c="red">빨강</button><button data-c="yellow">노랑</button><button data-c="purple">보라</button></div><span></span></div>
     <div class="srow"><label>그래픽</label><div class="seg s3" id="gfxSeg"><button data-q="low">낮음</button><button data-q="mid">보통</button><button data-q="high">높음</button></div><span></span></div>
     <div class="srow"><label>프레임</label><div class="seg" id="fpsSeg"><button data-f="0">끄기</button><button data-f="1">켜기</button></div><span></span></div>
@@ -489,6 +501,14 @@ ecoFix();
 const saveEco = () => save('nfps_eco', ECO);
 const ST = Object.assign({ g: 0, w: 0, k: 0, d: 0, sh: 0, hi: 0, he: 0 }, load('nfps_st', {}));
 for (const k in ST) ST[k] = Math.max(0, ST[k] | 0);
+const HIST = (() => { const v = load('nfps_hist', []); return Array.isArray(v) ? v.filter(h => h && typeof h === 'object').slice(0, 10) : []; })();
+function histUi() {
+  const el = document.getElementById('histList'); if (!el) return;
+  if (!HIST.length) { el.innerHTML = '<p class="note">친구랑 한 판 하면 여기 남아요.</p>'; return; }
+  const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  el.innerHTML = HIST.map(h => { const d = new Date(+h.t || 0); const ds = `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    return `<div><b class="${h.w ? 'w' : 'l'}">${h.w ? '승' : '패'}</b><span>${+h.a || 0} : ${+h.b || 0}</span><span>${esc(String(h.n || '상대').slice(0, 10))} <small>${esc((typeof MAP_NAMES !== 'undefined' && MAP_NAMES[h.m]) || '')}</small></span><small>${ds}</small></div>`; }).join('');
+}
 function statsUi() {
   const el = document.getElementById('stRow'); if (!el) return;
   if (!ST.g && !ST.k && !ST.d) { el.innerHTML = '<span><small>친구랑 붙으면 기록돼요</small></span>'; return; }
@@ -547,7 +567,7 @@ scene.background = new THREE.Color(0x9fb3c8);
 scene.fog = new THREE.Fog(0x9fb3c8, 60, 160);
 const camera = new THREE.PerspectiveCamera(90, 1, 0.05, 400);
 camera.rotation.order = 'YXZ';
-scene.add(new THREE.HemisphereLight(0xe8f0ff, 0x5a5048, 1.1));
+const hemi = new THREE.HemisphereLight(0xe8f0ff, 0x5a5048, 1.1); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xffffff, 1.3); sun.position.set(20, 40, 12); scene.add(sun);
 const vmScene = new THREE.Scene();
 const vmCam = new THREE.PerspectiveCamera(70, 1, 0.01, 10);
@@ -1519,7 +1539,7 @@ addEventListener('contextmenu', e => { if (G.mode !== 'menu') e.preventDefault()
 addEventListener('wheel', e => { if (!locked) return; switchSlot((me.slot + (e.deltaY > 0 ? 1 : 3)) % 4); }, { passive: true });
 addEventListener('mousemove', e => {
   if (!locked) return;
-  const s = 0.0022 * curSens() * (me.scoped ? 0.3 : 1);
+  const s = 0.0022 * curSens() * (me.scoped ? G.scopeS * Math.tan(15 * Math.PI / 180) / Math.tan(G.fov * Math.PI / 360) : 1);
   me.yaw -= e.movementX * s; me.pitch = clamp(me.pitch - e.movementY * s, -1.5, 1.5);
 });
 document.addEventListener('pointerlockchange', () => {
@@ -1556,6 +1576,16 @@ for (const b of $('devSeg').children) b.onclick = () => { G.dev = b.dataset.d; s
 $('volIn').value = Math.round(G.vol * 100); $('volV').textContent = Math.round(G.vol * 100);
 $('volIn').oninput = e => { G.vol = +e.target.value / 100; $('volV').textContent = e.target.value; save('nfps_vol', G.vol); if (MASTER) MASTER.gain.value = 0.55 * G.vol; };
 $('volIn').onchange = () => { audioInit(); sfx('hit'); };
+const numOr = (v, d, a, b) => typeof v === 'number' && isFinite(v) ? clamp(v, a, b) : d;
+G.scopeS = numOr(load('nfps_scope', 0.8), 0.8, 0.3, 1.5); G.stepVol = numOr(load('nfps_stepv', 1), 1, 0, 1.5); G.bri = numOr(load('nfps_bri', 1), 1, 0.7, 1.5);
+function briApply() { hemi.intensity = 1.1 * G.bri; sun.intensity = 1.3 * G.bri; }
+$('scopeIn').value = G.scopeS; $('scopeV').textContent = G.scopeS.toFixed(2);
+$('scopeIn').oninput = e => { G.scopeS = +e.target.value; $('scopeV').textContent = G.scopeS.toFixed(2); save('nfps_scope', G.scopeS); };
+$('stepIn').value = Math.round(G.stepVol * 100); $('stepV').textContent = Math.round(G.stepVol * 100);
+$('stepIn').oninput = e => { G.stepVol = +e.target.value / 100; $('stepV').textContent = e.target.value; save('nfps_stepv', G.stepVol); };
+$('briIn').value = Math.round(G.bri * 100); $('briV').textContent = Math.round(G.bri * 100);
+$('briIn').oninput = e => { G.bri = +e.target.value / 100; $('briV').textContent = e.target.value; save('nfps_bri', G.bri); briApply(); };
+briApply();
 $('shakeIn').value = Math.round(G.shake * 100); $('shakeV').textContent = Math.round(G.shake * 100);
 $('shakeIn').oninput = e => { G.shake = +e.target.value / 100; $('shakeV').textContent = e.target.value; save('nfps_shake', G.shake); };
 G.gfx = ['low', 'mid', 'high'].includes(load('nfps_gfx', 'mid')) ? load('nfps_gfx', 'mid') : 'mid';
@@ -2309,6 +2339,7 @@ function showOver() {
   const pct = (a, b) => b ? Math.round(a / b * 100) + '%' : '–';
   $('bAgain').classList.toggle('hide', G.mode !== 'online' && G.mode !== 'practice'); $('bAgain').disabled = false; $('againNote').textContent = G.mode === 'online' && G.rmOpp ? '상대가 한 판 더 원해요' : '';
   if (G.mode === 'online' && !G.paid) { G.paid = true; if (won) { MS.coin += COIN_WIN; addCoin(COIN_WIN); questAdd('win', 1); }
+    HIST.unshift({ n: G.oppNick || '', a: G.score[my], b: G.score[oi()], w: won ? 1 : 0, m: G.map, t: Date.now() }); HIST.length = Math.min(HIST.length, 10); save('nfps_hist', HIST);
     ST.g++; if (won) ST.w++; ST.sh += MS.shots; ST.hi += MS.hits; ST.he += MS.heads; save('nfps_st', ST); statsUi(); }
   $('overCoin').textContent = G.mode === 'online' ? `+${MS.coin}` : '';
   $('overStats').innerHTML = [[pct(MS.hits, MS.shots), '명중률'], [pct(MS.heads, MS.hits), '헤드샷'], [Math.round(MS.dmg), '준 피해']].map(([v, l]) => `<div><b>${v}</b><small>${l}</small></div>`).join('');
@@ -2360,7 +2391,7 @@ function oppSteps(dt) {
   oppStepT -= dt; if (oppStepT > 0) return;
   const run = spd > 7.5; oppStepT = run ? 0.3 : opp.crouch ? 0.55 : 0.42;
   const d = opp.pos.distanceTo(me.pos); if (d > 40) return;
-  OUT = panTo(opp.pos); try { SFX.step((opp.crouch ? 0.05 : run ? 0.6 : 0.3) / (1 + d / 7)); } finally { OUT = null; }
+  OUT = panTo(opp.pos); try { SFX.step((opp.crouch ? 0.05 : run ? 0.6 : 0.3) / (1 + d / 7) * G.stepVol); } finally { OUT = null; }
 }
 let myStepT = 0;
 function mySteps(dt) {
@@ -2368,7 +2399,7 @@ function mySteps(dt) {
   const hs = Math.hypot(me.vel.x, me.vel.z); if (hs < 1.5) { myStepT = Math.min(myStepT, 0.1); return; }
   myStepT -= dt; if (myStepT > 0) return;
   const run = hs > 7.5; myStepT = run ? 0.3 : me.crouch ? 0.55 : 0.42;
-  SFX.step(me.crouch ? 0.03 : run ? 0.2 : 0.11);
+  SFX.step((me.crouch ? 0.03 : run ? 0.2 : 0.11) * G.stepVol);
 }
 function updateOpp(dt) {
   oppSteps(dt); mySteps(dt);
@@ -2674,6 +2705,9 @@ $('bPrac').onclick = () => { audioInit(); closeNet(); startMatch('practice', tru
 $('bRange').onclick = () => { audioInit(); closeNet(); startMatch('range', true); };
 $('bCancel').onclick = () => { closeNet(); $('lobby').classList.add('hide'); $('menu').classList.remove('hide'); };
 $('bKeys').onclick = () => $('keysOv').classList.remove('hide');
+$('bHist').onclick = () => { histUi(); $('histOv').classList.remove('hide'); };
+$('bHistX').onclick = () => $('histOv').classList.add('hide');
+$('histOv').addEventListener('click', e => { if (e.target === $('histOv')) $('histOv').classList.add('hide'); });
 $('bKeys2').onclick = () => $('keysOv').classList.remove('hide');
 if (!load('nfps_seen', 0)) $('introOv').classList.remove('hide');
 $('bIntro').onclick = () => { $('introOv').classList.add('hide'); save('nfps_seen', 1); };
@@ -2749,6 +2783,7 @@ addEventListener('keydown', e => {
   if (!$('shopOv').classList.contains('hide')) closeShop();
   $('keysOv').classList.add('hide'); closeSet();
   if (!$('introOv').classList.contains('hide')) $('bIntro').click();
+  $('histOv').classList.add('hide');
 });
 function setPreview(w) {
   if (!prevR) {
@@ -2881,7 +2916,7 @@ function frame() {
 buildLoadout();
 addEventListener('pagehide', () => { if (mstDirty) saveMst(); });
 requestAnimationFrame(frame);
-window.NFPS = { LH, LOW_HP, QC, qcToggle, qcSend, oppName, nameTag, winFx, OPC, KB, KB_DEF, vcode, kbSet, mapPrev, renderer, FPSC, meMesh, panTo, rerollQuest, tryWeapon, endTrial, oppSteps, BOT, BOT_LV, ST, statsUi, curSens, botThink, botGrid, PEND, showPend, eco: () => ECO, MAPS, MATCH_MAPS, questAdd, openShop, closeShop, pickMap, VMODELS, prevDrag, MS, NET, netLost, G, me, opp, K, pressed, WEAP, BOXES, lo, RT, STW, curST, REC, DR, POP, MST, mst, addXp, openSkins, closeSkins, setMap, hitTarget, drillStart, SKINS, startMatch, quitToMenu, claimHit, onNet, setMouse: v => { mouseL = v; if (v) me.fired = false; }, setMouseR: v => { mouseR = v; }, switchSlot, throwNade, wallNormal };
+window.NFPS = { HIST, hemi, sun, LH, LOW_HP, QC, qcToggle, qcSend, oppName, nameTag, winFx, OPC, KB, KB_DEF, vcode, kbSet, mapPrev, renderer, FPSC, meMesh, panTo, rerollQuest, tryWeapon, endTrial, oppSteps, BOT, BOT_LV, ST, statsUi, curSens, botThink, botGrid, PEND, showPend, eco: () => ECO, MAPS, MATCH_MAPS, questAdd, openShop, closeShop, pickMap, VMODELS, prevDrag, MS, NET, netLost, G, me, opp, K, pressed, WEAP, BOXES, lo, RT, STW, curST, REC, DR, POP, MST, mst, addXp, openSkins, closeSkins, setMap, hitTarget, drillStart, SKINS, startMatch, quitToMenu, claimHit, onNet, setMouse: v => { mouseL = v; if (v) me.fired = false; }, setMouseR: v => { mouseR = v; }, switchSlot, throwNade, wallNormal };
 }
 
 </script>
