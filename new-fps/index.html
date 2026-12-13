@@ -211,7 +211,7 @@ button.ghost:hover{color:var(--ink);background:none;border-color:transparent}
 #hpfill{height:100%;background:var(--me);width:100%;transition:width .12s}
 #stam{display:flex;gap:4px;margin-top:8px}#stam i{width:18px;height:6px;border-radius:3px;background:rgba(255,255,255,.16)}#stam i.f{background:var(--acc)}
 #wbox{position:absolute;right:18px;bottom:18px;text-align:right}
-#wname{font-size:12px;color:var(--dim);letter-spacing:.04em}#wname.rl{color:var(--acc)}
+#wname{font-size:12px;color:var(--dim);letter-spacing:.04em;display:flex;justify-content:flex-end;min-height:20px;align-items:center}#wname.rl{color:var(--acc)}#wname .wic svg{width:60px;height:20px;fill:#e9ecf0}
 #ammo{font-size:30px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}#ammo small{font-size:15px;color:var(--dim);font-weight:700}
 #slotsHud{display:flex;gap:4px;justify-content:flex-end;margin-top:6px}
 #slotsHud span{width:24px;height:24px;display:grid;place-items:center;border-radius:6px;font-size:12px;font-weight:800;background:rgba(8,12,20,.5);color:var(--dim)}
@@ -1125,6 +1125,7 @@ let FOE = opp; // 근접 대상 (사격장에서는 가까운 표적)
 const K = {}; let mouseL = false, mouseR = false, locked = false;
 const oi = () => 1 - G.idx;
 const curW = () => lo[me.slot];
+let hudWn = '';
 const alive = () => G.hp[G.idx] > 0;
 const live = () => G.phase === 'live' || G.phase === 'ot';
 const fwdVec = (yaw, pitch) => new V3(-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch));
@@ -2517,7 +2518,8 @@ function updateHud(dt) {
   const hp = G.hp[my]; $('hpnum').textContent = hp; $('hpfill').style.width = (hp / MAX_HP * 100) + '%';
   $('hpfill').style.background = hp > 60 ? 'var(--me)' : hp > 30 ? 'var(--acc)' : 'var(--op)';
   const k = curW(), w = WEAP[k];
-  const rl = me.reload > 0; $('wname').textContent = rl ? '재장전' : w.name; $('wname').classList.toggle('rl', rl);
+  const rl = me.reload > 0, wnKey = rl ? '!rl' : k;
+  if (wnKey !== hudWn) { hudWn = wnKey; const e = $('wname'); if (rl) { e.textContent = '재장전'; e.removeAttribute('aria-label'); } else { e.innerHTML = wIconHtml(k); e.setAttribute('aria-label', w.name); e.title = w.name; } e.classList.toggle('rl', rl); }
   $('rlRing').classList.toggle('hide', !rl || me.scoped); if (rl && w.reload) $('rlFg').setAttribute('stroke-dashoffset', (119.4 * Math.max(0, Math.min(1, me.reload / w.reload))).toFixed(1));
   const am = w.type === 'gun' ? `${me.ammo[k]}<small> / ${w.mag}</small>` : w.type === 'nade' ? `${me.nade}` : '';
   if ($('ammo').innerHTML !== am) $('ammo').innerHTML = am;
