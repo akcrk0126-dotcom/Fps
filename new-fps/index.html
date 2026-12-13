@@ -218,6 +218,8 @@ button.ghost:hover{color:var(--ink);background:none;border-color:transparent}
 #slotsHud span.on{background:var(--acc);color:#151100}
 #banner{position:absolute;left:50%;top:32%;transform:translate(-50%,-50%);text-align:center;font-size:clamp(28px,5vw,46px);white-space:nowrap}
 #banner small{display:block;font-size:16px;color:var(--dim)}
+#setTabs{margin:4px 0 6px}#setOv [data-tab].toff{display:none}
+#mapTag{position:absolute;left:50%;top:20%;transform:translateX(-50%);text-align:center;font-size:clamp(30px,6vw,56px);font-weight:900;letter-spacing:.04em;pointer-events:none;opacity:0;transition:opacity .4s}#mapTag small{display:block;font-size:13px;font-weight:600;color:var(--dim);letter-spacing:.2em}#mapTag.on{opacity:1}
 #feed{position:absolute;right:14px;top:10px;text-align:right;font-size:13px}
 #otmark{position:absolute;width:0;height:0;display:none}
 #otmark i{position:absolute;left:-9px;top:-9px;width:18px;height:18px;border:3px solid var(--op);transform:rotate(45deg);box-shadow:0 0 8px var(--op)}
@@ -236,7 +238,7 @@ button.ghost:hover{color:var(--ink);background:none;border-color:transparent}
 <div id="hud" class="hide">
   <div id="top"><div id="tbar"><b id="sMe">0</b><div id="timer">2:00</div><b id="sOp">0</b></div><div id="rnd"></div></div>
   <div id="rtop" class="hide"><div><div id="rAcc">–</div><small>명중률</small></div><div class="rst"><span>명중</span><b id="rHit">0 / 0</b><span>헤드</span><b id="rHead">–</b><span>반응</span><b id="rRt">–</b></div></div>
-  <div id="rmis" class="hide"></div><div id="rhint" class="hide"><kbd id="rhintK">T</kbd>반응속도 훈련</div><div id="fpsTag" class="hide"></div><div id="ammoTip" class="hide"></div><div id="qcBox" class="hide"></div><div id="board" class="hide"></div>
+  <div id="rmis" class="hide"></div><div id="rhint" class="hide"><kbd id="rhintK">T</kbd>반응속도 훈련</div><div id="fpsTag" class="hide"></div><div id="ammoTip" class="hide"></div><div id="qcBox" class="hide"></div><div id="board" class="hide"></div><div id="mapTag"></div>
   <div id="feed"></div><div id="ping" class="hide"></div>
   <div id="cross"></div><div id="cue"></div><div id="killm"></div><div id="dmgdir"></div><div id="hitm"></div><div id="dmgnum"></div>
   <div id="otmark"><i></i><b></b></div>
@@ -309,26 +311,27 @@ button.ghost:hover{color:var(--ink);background:none;border-color:transparent}
 <div id="setOv" class="ov hide">
   <div class="card" style="width:min(440px,100%)">
     <div class="shead"><h1>설정</h1><button class="x" id="bSetX" aria-label="닫기">✕</button></div>
-    <div class="srow"><label>입력</label><div class="seg" id="devSeg"><button data-d="mouse">마우스</button><button data-d="pad">트랙패드</button></div><span></span></div>
-    <div class="srow"><label for="sens">감도</label><input id="sens" type="range" min="0.2" max="3" step="0.01" value="1"><input id="sensV" type="number" min="0.2" max="3" step="0.01" value="1.00" aria-label="감도 숫자" inputmode="decimal"></div>
-    <div class="srow"><label for="scopeIn">조준경 감도</label><input id="scopeIn" type="range" min="0.3" max="1.5" step="0.05" value="0.8"><span id="scopeV">0.80</span></div>
-    <div class="srow"><label for="fovIn">시야각</label><input id="fovIn" type="range" min="70" max="110" step="1" value="90"><span id="fovV">90</span></div>
-    <div class="srow"><label for="volIn">소리</label><input id="volIn" type="range" min="0" max="100" step="1" value="100"><span id="volV">100</span></div>
-    <div class="srow"><label for="stepIn">발소리</label><input id="stepIn" type="range" min="0" max="150" step="5" value="100"><span id="stepV">100</span></div>
-    <div class="srow"><label for="briIn">밝기</label><input id="briIn" type="range" min="70" max="150" step="5" value="100"><span id="briV">100</span></div>
-    <div class="srow"><label>상대 색</label><div class="seg s3" id="opcSeg"><button data-c="red">빨강</button><button data-c="yellow">노랑</button><button data-c="purple">보라</button></div><span></span></div>
-    <div class="srow"><label>킬캠</label><div class="seg" id="kcSeg"><button data-k="1">켜기</button><button data-k="0">끄기</button></div><span></span></div>
-    <div class="srow"><label>그래픽</label><div class="seg s3" id="gfxSeg"><button data-q="low">낮음</button><button data-q="mid">보통</button><button data-q="high">높음</button></div><span></span></div>
-    <div class="srow"><label>프레임</label><div class="seg" id="fpsSeg"><button data-f="0">끄기</button><button data-f="1">켜기</button></div><span></span></div>
-    <div class="srow"><label for="shakeIn">흔들림</label><input id="shakeIn" type="range" min="0" max="100" step="5" value="100"><span id="shakeV">100</span></div>
-    <div class="srow"><label>조준점 색</label><div class="seg s4" id="ccSeg"><button data-c="0" aria-label="흰색"><i class="cdot" style="background:#fff"></i></button><button data-c="1" aria-label="초록"><i class="cdot" style="background:#4dff7a"></i></button><button data-c="2" aria-label="노랑"><i class="cdot" style="background:#ffe14d"></i></button><button data-c="3" aria-label="하늘"><i class="cdot" style="background:#4de1ff"></i></button></div><span></span></div>
-    <div class="srow"><label>표적 속도</label><div class="seg s3" id="tsSeg"><button data-s="0">느림</button><button data-s="1">보통</button><button data-s="2">빠름</button></div><span></span></div>
-    <div class="srow"><label>킬 소리</label><div class="seg s3" id="ksSeg"><button data-s="0">기본</button><button data-s="1">짧게</button><button data-s="2">끄기</button></div><span></span></div>
-    <div class="srow"><label>헤드 연습</label><div class="seg" id="hoSeg"><button data-h="1">켜기</button><button data-h="0">끄기</button></div><span></span></div>
-    <div class="srow"><label for="cszIn">조준점 크기</label><input id="cszIn" type="range" min="50" max="200" step="10" value="100"><span id="cszV">100</span></div>
-    <div class="srow"><label>피해 숫자</label><div class="seg" id="dnSeg"><button data-n="1">켜기</button><button data-n="0">끄기</button></div><span></span></div>
-    <div class="lbl">조준점</div>
-    <div class="cgrid" id="crossGrid"></div>
+    <div class="seg s3" id="setTabs"><button data-t="ctl">조작</button><button data-t="scr">화면</button><button data-t="snd">소리</button></div>
+    <div class="srow" data-tab="ctl"><label>입력</label><div class="seg" id="devSeg"><button data-d="mouse">마우스</button><button data-d="pad">트랙패드</button></div><span></span></div>
+    <div class="srow" data-tab="ctl"><label for="sens">감도</label><input id="sens" type="range" min="0.2" max="3" step="0.01" value="1"><input id="sensV" type="number" min="0.2" max="3" step="0.01" value="1.00" aria-label="감도 숫자" inputmode="decimal"></div>
+    <div class="srow" data-tab="ctl"><label for="scopeIn">조준경 감도</label><input id="scopeIn" type="range" min="0.3" max="1.5" step="0.05" value="0.8"><span id="scopeV">0.80</span></div>
+    <div class="srow" data-tab="scr"><label for="fovIn">시야각</label><input id="fovIn" type="range" min="70" max="110" step="1" value="90"><span id="fovV">90</span></div>
+    <div class="srow" data-tab="snd"><label for="volIn">소리</label><input id="volIn" type="range" min="0" max="100" step="1" value="100"><span id="volV">100</span></div>
+    <div class="srow" data-tab="snd"><label for="stepIn">발소리</label><input id="stepIn" type="range" min="0" max="150" step="5" value="100"><span id="stepV">100</span></div>
+    <div class="srow" data-tab="scr"><label for="briIn">밝기</label><input id="briIn" type="range" min="70" max="150" step="5" value="100"><span id="briV">100</span></div>
+    <div class="srow" data-tab="scr"><label>상대 색</label><div class="seg s3" id="opcSeg"><button data-c="red">빨강</button><button data-c="yellow">노랑</button><button data-c="purple">보라</button></div><span></span></div>
+    <div class="srow" data-tab="scr"><label>킬캠</label><div class="seg" id="kcSeg"><button data-k="1">켜기</button><button data-k="0">끄기</button></div><span></span></div>
+    <div class="srow" data-tab="scr"><label>그래픽</label><div class="seg s3" id="gfxSeg"><button data-q="low">낮음</button><button data-q="mid">보통</button><button data-q="high">높음</button></div><span></span></div>
+    <div class="srow" data-tab="scr"><label>프레임</label><div class="seg" id="fpsSeg"><button data-f="0">끄기</button><button data-f="1">켜기</button></div><span></span></div>
+    <div class="srow" data-tab="scr"><label for="shakeIn">흔들림</label><input id="shakeIn" type="range" min="0" max="100" step="5" value="100"><span id="shakeV">100</span></div>
+    <div class="srow" data-tab="scr"><label>조준점 색</label><div class="seg s4" id="ccSeg"><button data-c="0" aria-label="흰색"><i class="cdot" style="background:#fff"></i></button><button data-c="1" aria-label="초록"><i class="cdot" style="background:#4dff7a"></i></button><button data-c="2" aria-label="노랑"><i class="cdot" style="background:#ffe14d"></i></button><button data-c="3" aria-label="하늘"><i class="cdot" style="background:#4de1ff"></i></button></div><span></span></div>
+    <div class="srow" data-tab="ctl"><label>표적 속도</label><div class="seg s3" id="tsSeg"><button data-s="0">느림</button><button data-s="1">보통</button><button data-s="2">빠름</button></div><span></span></div>
+    <div class="srow" data-tab="snd"><label>킬 소리</label><div class="seg s3" id="ksSeg"><button data-s="0">기본</button><button data-s="1">짧게</button><button data-s="2">끄기</button></div><span></span></div>
+    <div class="srow" data-tab="ctl"><label>헤드 연습</label><div class="seg" id="hoSeg"><button data-h="1">켜기</button><button data-h="0">끄기</button></div><span></span></div>
+    <div class="srow" data-tab="scr"><label for="cszIn">조준점 크기</label><input id="cszIn" type="range" min="50" max="200" step="10" value="100"><span id="cszV">100</span></div>
+    <div class="srow" data-tab="scr"><label>피해 숫자</label><div class="seg" id="dnSeg"><button data-n="1">켜기</button><button data-n="0">끄기</button></div><span></span></div>
+    <div class="lbl" data-tab="scr">조준점</div>
+    <div class="cgrid" id="crossGrid" data-tab="scr"></div>
     <div class="row" style="justify-content:space-between;margin-top:12px"><span class="note" id="setNote" style="margin:0"></span><button class="ghost" id="bSetReset">설정 초기화</button></div>
   </div>
 </div>
@@ -398,7 +401,7 @@ button.ghost:hover{color:var(--ink);background:none;border-color:transparent}
     <div class="ostats" id="overStats"></div>
     <div class="olog" id="overLog"></div>
     <div class="coin" id="overCoin"></div>
-    <div class="row" style="justify-content:center"><button class="pri" id="bAgain">한 판 더</button><button id="bMenu">메뉴로</button></div>
+    <div class="row" style="justify-content:center"><button class="pri" id="bAgain">한 판 더</button><button id="bHarder" class="hide">한 단계 어렵게</button><button id="bMenu">메뉴로</button></div>
     <div class="note" id="againNote"></div>
     <div class="qcrow" id="qcOver"></div>
   </div>
@@ -1425,7 +1428,7 @@ function qcRecv(i) {
   if (G.phase === 'over') $('againNote').textContent = oppName() + ': ' + QC_TXT[i];
 }
 // Tab 누르고 있으면 이번 판 기록
-let boardKey = '';
+let boardKey = '', mapTagT = 0;
 function boardStep() {
   const el = $('board'); const on = !!K.Tab && (G.mode === 'online' || G.mode === 'practice') && G.phase !== 'over';
   if (!on) { if (!el.classList.contains('hide')) el.classList.add('hide'); boardKey = ''; return; }
@@ -1607,6 +1610,9 @@ $('bQuit').onclick = () => quitToMenu('');
 $('bResetStats').onclick = () => { for (const k in STW) delete STW[k]; DR.last = null; };
 $('bMenu').onclick = () => quitToMenu('');
 // 한 판 더: 연습은 바로, 온라인은 둘 다 누르면 시작 (같은 무기 그대로)
+const BOT_ORDER = ['easy', 'normal', 'hard', 'insane'];
+const nextLv = () => { const i = BOT_ORDER.indexOf(G.botPick); return i >= 0 && i < BOT_ORDER.length - 1 ? BOT_ORDER[i + 1] : null; };
+$('bHarder').onclick = () => { const n = nextLv(); if (G.mode !== 'practice' || !n) return; G.botPick = n; save('nfps_bot', n); $('botPick').value = n; botRecUi(); botWUi(); startMatch('practice', true, pickMap()); };
 $('bAgain').onclick = () => {
   if (G.mode === 'practice') { startMatch('practice', true, pickMap()); return; }
   if (G.mode !== 'online' || G.phase !== 'over' || G.rmMe) return;
@@ -1646,6 +1652,10 @@ for (const b of $('gfxSeg').children) b.onclick = () => { G.gfx = b.dataset.q; s
 for (const b of $('fpsSeg').children) b.onclick = () => { G.showFps = b.dataset.f === '1'; save('nfps_fps', G.showFps ? 1 : 0); gfxUi(); };
 gfxApply(); gfxUi();
 let setArm = false;
+G.setTab = 'ctl';
+function setTab(t) { G.setTab = t; for (const b of $('setTabs').children) b.classList.toggle('on', b.dataset.t === t); for (const el of $('setOv').querySelectorAll('[data-tab]')) el.classList.toggle('toff', el.dataset.tab !== t); }
+for (const b of $('setTabs').children) b.onclick = () => setTab(b.dataset.t);
+setTab('ctl');
 function resetSettings() {
   const sl = (id, v) => { $(id).value = v; $(id).dispatchEvent(new Event('input')); };
   const sg = (id, sel) => { const b = $(id).querySelector(sel); if (b) b.click(); };
@@ -2469,6 +2479,7 @@ function showOver() {
   $('overTitle').textContent = won ? '승리!' : '패배';
   $('overSub').textContent = `${G.score[my]} : ${G.score[oi()]} · vs ${oppName()}` + (G.mode === 'practice' ? ' (연습)' : '');
   $('qcOver').classList.toggle('hide', G.mode !== 'online');
+  { const n = G.mode === 'practice' && BOT.on && won ? nextLv() : null; $('bHarder').classList.toggle('hide', !n); if (n) $('bHarder').textContent = '한 단계 어렵게 · ' + ({ normal: '보통', hard: '어려움', insane: '매우 어려움' })[n]; }
   if (won && !G.fxDone) { G.fxDone = true; winFx(); }
   if (G.mode === 'practice' && BOT.on && !G.botRec) { G.botRec = true; const r = BST[G.botPick] || (BST[G.botPick] = { w: 0, l: 0 }); if (won) r.w = (r.w | 0) + 1; else r.l = (r.l | 0) + 1; save('nfps_botst', BST); botRecUi(); }
   const pct = (a, b) => b ? Math.round(a / b * 100) + '%' : '–';
@@ -2973,6 +2984,7 @@ function startMatch(mode, host, map) {
   opp.mesh.visible = mode !== 'range'; opp.mesh.userData.mats[0].color.set(OPC[G.opc]); opp.sk = 0; opp.au = 0; opp.wr = -1;
   BOT.on = mode === 'practice' && G.botPick !== 'off'; BOT.lv = BOT_LV[G.botPick] || BOT_LV.normal; BOT.grid = null; BOT.grids.clear();
   BOT.w = !BOT.on ? 'ar' : BOT_W[G.botW] ? G.botW : Object.keys(BOT_W)[Math.floor(Math.random() * 4)];
+  if ((mode === 'practice' || mode === 'online') && MAP_NAMES[G.map]) { $('mapTag').innerHTML = ''; const sm = document.createElement('small'); sm.textContent = '맵'; $('mapTag').append(sm, MAP_NAMES[G.map]); $('mapTag').classList.add('on'); mapTagT = 2.6; } else { $('mapTag').classList.remove('on'); mapTagT = 0; }
   G.fxDone = false; G.botRec = false; G.bestDone = false; G.bestNew = false; if (mode !== 'online') G.oppNick = ''; QC.open = false; qcUi(); nameTagSet();
   opp.w = mode === 'practice' ? BOT.w : G.oppLo[0];
   if (mode === 'practice') G.oppLo = DEFAULT_LO.slice();
@@ -3007,7 +3019,7 @@ function frame() {
   requestAnimationFrame(frame);
   const t = now(); let dt = Math.min(0.05, t - last); last = t;
   if (G.showFps) { FPSC.n++; FPSC.t += t - FPSC.p; FPSC.p = t; if (FPSC.t >= 0.5) { $('fpsTag').textContent = Math.round(FPSC.n / FPSC.t) + ' FPS'; FPSC.n = 0; FPSC.t = 0; } } else FPSC.p = t;
-  boardStep();
+  boardStep(); if (mapTagT > 0) { mapTagT -= dt; if (mapTagT <= 0 || G.mode === 'menu') { mapTagT = 0; $('mapTag').classList.remove('on'); } }
   if (G.mode !== 'menu') {
     qcStep(dt); stepHoles(dt);
     if (G.mode === 'online' && !(G.netWait > 0) && G.phase !== 'over' && now() - opp.last > 10) netLost(); // 10초 동안 소식이 없으면 끊긴 걸로 봐요
@@ -3060,7 +3072,7 @@ function frame() {
 buildLoadout();
 addEventListener('pagehide', () => { if (mstDirty) saveMst(); });
 requestAnimationFrame(frame);
-window.NFPS = { BEST, killSnd, MS_: MS, boardStep, TSPD, CROSS_COL, FX, SMOKES, burst, smokeCloud, HOLES, BST, addHole, resetSettings, RM, isWeekend, qReward, HIST, hemi, sun, LH, LOW_HP, QC, qcToggle, qcSend, oppName, nameTag, winFx, OPC, KB, KB_DEF, vcode, kbSet, mapPrev, renderer, FPSC, meMesh, panTo, rerollQuest, tryWeapon, endTrial, oppSteps, BOT, BOT_LV, ST, statsUi, curSens, botThink, botGrid, PEND, showPend, eco: () => ECO, MAPS, MATCH_MAPS, questAdd, openShop, closeShop, pickMap, VMODELS, prevDrag, MS, NET, netLost, G, me, opp, K, pressed, WEAP, BOXES, lo, RT, STW, curST, REC, DR, POP, MST, mst, addXp, openSkins, closeSkins, setMap, hitTarget, drillStart, SKINS, startMatch, quitToMenu, claimHit, onNet, setMouse: v => { mouseL = v; if (v) me.fired = false; }, setMouseR: v => { mouseR = v; }, switchSlot, throwNade, wallNormal };
+window.NFPS = { setTab, BEST, killSnd, MS_: MS, boardStep, TSPD, CROSS_COL, FX, SMOKES, burst, smokeCloud, HOLES, BST, addHole, resetSettings, RM, isWeekend, qReward, HIST, hemi, sun, LH, LOW_HP, QC, qcToggle, qcSend, oppName, nameTag, winFx, OPC, KB, KB_DEF, vcode, kbSet, mapPrev, renderer, FPSC, meMesh, panTo, rerollQuest, tryWeapon, endTrial, oppSteps, BOT, BOT_LV, ST, statsUi, curSens, botThink, botGrid, PEND, showPend, eco: () => ECO, MAPS, MATCH_MAPS, questAdd, openShop, closeShop, pickMap, VMODELS, prevDrag, MS, NET, netLost, G, me, opp, K, pressed, WEAP, BOXES, lo, RT, STW, curST, REC, DR, POP, MST, mst, addXp, openSkins, closeSkins, setMap, hitTarget, drillStart, SKINS, startMatch, quitToMenu, claimHit, onNet, setMouse: v => { mouseL = v; if (v) me.fired = false; }, setMouseR: v => { mouseR = v; }, switchSlot, throwNade, wallNormal };
 }
 
 </script>
