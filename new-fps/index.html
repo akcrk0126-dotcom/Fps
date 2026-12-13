@@ -107,7 +107,10 @@ button.ghost:hover{color:var(--ink);background:none;border-color:transparent}
 .chip.lock{opacity:.6;border-style:dashed}
 .chip.lock small{opacity:1;color:var(--acc)}
 .qlist{display:flex;flex-direction:column;gap:6px}
-.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}.seg button{min-height:36px;padding:6px}.seg button.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}.seg.s3{grid-template-columns:1fr 1fr 1fr}
+.kb{display:grid;grid-template-columns:1fr auto;gap:6px 14px;align-items:center;font-size:14px;color:var(--dim);margin-top:6px}.kb button{min-width:84px;min-height:30px;padding:3px 10px;font-weight:800}.kb button.wait{border-color:var(--acc);color:var(--acc)}.kb .fx{justify-self:end;color:var(--ink);font-weight:800;padding-right:10px}
+#fpsTag{position:absolute;right:14px;bottom:10px;font-size:11px;color:var(--dim);font-variant-numeric:tabular-nums}
+#mapPrev{display:block;width:100%;height:84px;margin-top:6px;border-radius:8px;background:rgba(255,255,255,.04)}.seg button{min-height:36px;padding:6px}.seg button.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
 .strow{display:flex;gap:14px;flex-wrap:wrap;font-weight:700}.strow small{color:var(--dim);font-weight:600;margin-left:4px}
 .q{position:relative;display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;padding:8px 12px;border-radius:10px;background:rgba(255,255,255,.05);overflow:hidden;font-size:13px;font-weight:700}
 .q i{position:absolute;left:0;bottom:0;height:3px;background:var(--acc)}
@@ -209,7 +212,7 @@ button.ghost:hover{color:var(--ink);background:none;border-color:transparent}
 <div id="hud" class="hide">
   <div id="top"><div id="tbar"><b id="sMe">0</b><div id="timer">2:00</div><b id="sOp">0</b></div><div id="rnd"></div></div>
   <div id="rtop" class="hide"><div><div id="rAcc">–</div><small>명중률</small></div><div class="rst"><span>명중</span><b id="rHit">0 / 0</b><span>헤드</span><b id="rHead">–</b><span>반응</span><b id="rRt">–</b></div></div>
-  <div id="rhint" class="hide"><kbd>T</kbd>반응속도 훈련</div>
+  <div id="rhint" class="hide"><kbd id="rhintK">T</kbd>반응속도 훈련</div><div id="fpsTag" class="hide"></div>
   <div id="feed"></div><div id="ping" class="hide"></div>
   <div id="cross"></div><div id="cue"></div><div id="killm"></div><div id="dmgdir"></div><div id="hitm"></div><div id="dmgnum"></div>
   <div id="otmark"><i></i><b></b></div>
@@ -234,7 +237,7 @@ button.ghost:hover{color:var(--ink);background:none;border-color:transparent}
         <div id="status"></div>
       </div>
       <div class="col">
-        <div><div class="lbl">맵</div><select id="mapPick" aria-label="맵"></select></div>
+        <div><div class="lbl">맵</div><select id="mapPick" aria-label="맵"></select><canvas id="mapPrev" width="320" height="168"></canvas></div>
         <div><div class="lbl">연습 상대</div><select id="botPick" aria-label="연습 상대"><option value="off">허수아비</option><option value="easy">봇 쉬움</option><option value="normal">봇 보통</option><option value="hard">봇 어려움</option></select></div>
         <div class="slots" id="loadout"></div>
         <div><div class="lbl">오늘의 퀘스트</div><div class="qlist" id="quests"></div></div>
@@ -250,14 +253,8 @@ button.ghost:hover{color:var(--ink);background:none;border-color:transparent}
 <div id="keysOv" class="ov hide">
   <div class="card" style="width:min(440px,100%)">
     <div class="shead"><h1>조작키</h1><button class="x" id="bKeysX" aria-label="닫기">✕</button></div>
-    <div class="keys">
-      <kbd>WASD</kbd><span>이동</span><kbd>Shift</kbd><span>달리기</span>
-      <kbd>Space</kbd><span>점프 · 벽점프</span><kbd>C</kbd><span>슬라이드 · 앉기</span>
-      <kbd>W + 벽</kbd><span>벽타기</span><kbd>좌클릭 · F</kbd><span>공격</span>
-      <kbd>우클릭</kbd><span>저격 조준경</span><kbd>R</kbd><span>재장전</span>
-      <kbd>1~4 · 휠</kbd><span>무기 바꾸기</span><kbd>G</kbd><span>투척</span>
-      <kbd>T</kbd><span>반응속도 훈련</span><kbd>Esc</kbd><span>일시정지</span>
-    </div>
+    <div class="kb" id="kbList"></div>
+    <div class="row" style="justify-content:space-between;margin-top:12px"><span class="note" id="kbNote" style="margin:0">바꿀 키를 누르고 새 키를 눌러요</span><button class="ghost" id="kbReset">기본값</button></div>
   </div>
 </div>
 
@@ -268,6 +265,8 @@ button.ghost:hover{color:var(--ink);background:none;border-color:transparent}
     <div class="srow"><label for="sens">감도</label><input id="sens" type="range" min="0.2" max="3" step="0.05" value="1"><span id="sensV">1.00</span></div>
     <div class="srow"><label for="fovIn">시야각</label><input id="fovIn" type="range" min="70" max="110" step="1" value="90"><span id="fovV">90</span></div>
     <div class="srow"><label for="volIn">소리</label><input id="volIn" type="range" min="0" max="100" step="1" value="100"><span id="volV">100</span></div>
+    <div class="srow"><label>그래픽</label><div class="seg s3" id="gfxSeg"><button data-q="low">낮음</button><button data-q="mid">보통</button><button data-q="high">높음</button></div><span></span></div>
+    <div class="srow"><label>프레임</label><div class="seg" id="fpsSeg"><button data-f="0">끄기</button><button data-f="1">켜기</button></div><span></span></div>
     <div class="srow"><label for="shakeIn">흔들림</label><input id="shakeIn" type="range" min="0" max="100" step="5" value="100"><span id="shakeV">100</span></div>
     <div class="lbl">조준점</div>
     <div class="cgrid" id="crossGrid"></div>
@@ -1367,15 +1366,62 @@ function resetDummy() {
 
 // ================= 입력 =================
 const pressed = {};
+// 키 바꾸기: 실제 키 → 게임 안의 기본 키 이름으로 바꿔서 씀
+const KB_ACT = [['fwd', '앞', 'KeyW'], ['back', '뒤', 'KeyS'], ['left', '왼쪽', 'KeyA'], ['right', '오른쪽', 'KeyD'], ['run', '달리기', 'ShiftLeft'], ['jump', '점프 · 벽점프', 'Space'], ['crouch', '슬라이드 · 앉기', 'KeyC'], ['fire', '공격 (키)', 'KeyF'], ['reload', '재장전', 'KeyR'], ['nade', '투척', 'KeyG'], ['drill', '반응속도 훈련', 'KeyT']];
+const KB_DEF = Object.fromEntries(KB_ACT.map(a => [a[0], a[2]]));
+const KB_FIX = new Set(['Escape', 'Tab', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'MetaLeft', 'MetaRight']);
+const KB = Object.assign({}, KB_DEF, (() => { const v = load('nfps_keys', {}); return v && typeof v === 'object' ? v : {}; })());
+for (const a in KB) if (!(a in KB_DEF) || typeof KB[a] !== 'string' || KB_FIX.has(KB[a])) KB[a] = KB_DEF[a];
+let KB_PHYS = {}, KB_DEFSET = new Set(Object.values(KB_DEF));
+function kbBuild() { KB_PHYS = {}; for (const a in KB) KB_PHYS[KB[a]] = KB_DEF[a]; }
+kbBuild();
+function vcode(c) {
+  if (KB_PHYS[c]) return KB_PHYS[c];
+  if (c === 'ShiftRight') return KB.run === 'ShiftLeft' ? 'ShiftLeft' : '_ShiftRight';
+  if (KB_DEFSET.has(c)) return '_' + c; // 다른 키로 옮겨진 기본 키는 안 먹게
+  return c;
+}
+function keyName(c) {
+  if (!c) return '–';
+  if (c.startsWith('Key')) return c.slice(3);
+  if (c.startsWith('Digit')) return c.slice(5);
+  if (c.startsWith('Numpad')) return 'Num ' + c.slice(6);
+  const m = { Space: 'Space', ShiftLeft: 'Shift', ShiftRight: '오른 Shift', ControlLeft: 'Ctrl', ControlRight: '오른 Ctrl', AltLeft: 'Alt', AltRight: '오른 Alt', CapsLock: 'Caps', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Backquote: '`', Minus: '-', Equal: '=', BracketLeft: '[', BracketRight: ']', Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/', Backslash: '\\', Enter: 'Enter', Backspace: '⌫' };
+  return m[c] || c;
+}
+let kbWait = null;
+function kbUi() {
+  const fix = [['벽타기', keyName(KB.fwd) + ' + 벽'], ['공격', '좌클릭'], ['저격 조준경', '우클릭'], ['무기 바꾸기', '1~4 · 휠'], ['일시정지', 'Esc']];
+  $('kbList').innerHTML = KB_ACT.map(([a, n]) => `<span>${n}</span><button data-a="${a}" class="${kbWait === a ? 'wait' : ''}">${kbWait === a ? '키 누르기' : keyName(KB[a])}</button>`).join('') + fix.map(([n, k]) => `<span>${n}</span><span class="fx">${k}</span>`).join('');
+  $('rhintK').textContent = keyName(KB.drill);
+}
+$('kbList').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; kbWait = kbWait === b.dataset.a ? null : b.dataset.a; $('kbNote').textContent = kbWait ? '새 키를 눌러요 · Esc는 취소' : '바꿀 키를 누르고 새 키를 눌러요'; kbUi(); });
+$('kbReset').onclick = () => { Object.assign(KB, KB_DEF); kbWait = null; kbSave(); $('kbNote').textContent = '기본값으로 돌렸어요'; };
+function kbSave() { save('nfps_keys', KB); kbBuild(); for (const k in K) K[k] = false; kbUi(); }
+function kbSet(a, c) {
+  const other = Object.keys(KB).find(x => x !== a && KB[x] === c);
+  let note = keyName(c) + ' 키로 바꿨어요';
+  if (other) { KB[other] = KB[a]; note = keyName(c) + ' 키로 바꿨어요 · ' + KB_ACT.find(x => x[0] === other)[1] + ' → ' + keyName(KB[other]); }
+  KB[a] = c; kbSave(); $('kbNote').textContent = note;
+}
+addEventListener('keydown', e => {
+  if (!kbWait) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  if (e.code === 'Escape') { kbWait = null; $('kbNote').textContent = '바꿀 키를 누르고 새 키를 눌러요'; kbUi(); return; }
+  if (KB_FIX.has(e.code) || !e.code) { $('kbNote').textContent = keyName(e.code) + ' 키는 쓸 수 없어요'; return; }
+  const a = kbWait; kbWait = null; kbSet(a, e.code);
+}, true);
+kbUi();
 addEventListener('keydown', e => {
   if (G.mode === 'menu') return;
-  if (['Space', 'Tab'].includes(e.code)) e.preventDefault();
-  if (!K[e.code]) pressed[e.code] = true; K[e.code] = true;
-  if (e.code.startsWith('Digit')) { const n = +e.code.slice(5) - 1; if (n >= 0 && n < 4) switchSlot(n); }
+  const c = vcode(e.code);
+  if (['Space', 'Tab'].includes(c) || ['Space', 'Tab'].includes(e.code)) e.preventDefault();
+  if (!K[c]) pressed[c] = true; K[c] = true;
+  if (c.startsWith('Digit')) { const n = +c.slice(5) - 1; if (n >= 0 && n < 4) switchSlot(n); }
 });
-addEventListener('keyup', e => { K[e.code] = false; if (e.code === 'KeyF') mouseL = false; });
+addEventListener('keyup', e => { const c = vcode(e.code); K[c] = false; if (c === 'KeyF') mouseL = false; });
 // F키로도 공격 (트랙패드용)
-addEventListener('keydown', e => { if (e.code !== 'KeyF' || e.repeat || G.mode === 'menu' || (!locked && !TEST)) return; mouseL = true; me.fired = false; });
+addEventListener('keydown', e => { if (vcode(e.code) !== 'KeyF' || e.repeat || G.mode === 'menu' || (!locked && !TEST)) return; mouseL = true; me.fired = false; });
 addEventListener('blur', () => { for (const k in K) K[k] = false; mouseL = mouseR = false; });
 addEventListener('mousedown', e => { if (!locked && !TEST) return; if (e.button === 0) { mouseL = true; me.fired = false; } if (e.button === 2) mouseR = true; });
 addEventListener('mouseup', e => { if (e.button === 0) mouseL = false; if (e.button === 2) mouseR = false; });
@@ -1422,6 +1468,13 @@ $('volIn').oninput = e => { G.vol = +e.target.value / 100; $('volV').textContent
 $('volIn').onchange = () => { audioInit(); sfx('hit'); };
 $('shakeIn').value = Math.round(G.shake * 100); $('shakeV').textContent = Math.round(G.shake * 100);
 $('shakeIn').oninput = e => { G.shake = +e.target.value / 100; $('shakeV').textContent = e.target.value; save('nfps_shake', G.shake); };
+G.gfx = ['low', 'mid', 'high'].includes(load('nfps_gfx', 'mid')) ? load('nfps_gfx', 'mid') : 'mid';
+G.showFps = !!load('nfps_fps', 0);
+function gfxApply() { renderer.setPixelRatio(G.gfx === 'low' ? 0.6 : G.gfx === 'high' ? Math.min(devicePixelRatio || 1, 2) : 1); resize(); }
+function gfxUi() { for (const b of $('gfxSeg').children) b.classList.toggle('on', b.dataset.q === G.gfx); for (const b of $('fpsSeg').children) b.classList.toggle('on', +b.dataset.f === (G.showFps ? 1 : 0)); $('fpsTag').classList.toggle('hide', !G.showFps); }
+for (const b of $('gfxSeg').children) b.onclick = () => { G.gfx = b.dataset.q; save('nfps_gfx', G.gfx); gfxApply(); gfxUi(); };
+for (const b of $('fpsSeg').children) b.onclick = () => { G.showFps = b.dataset.f === '1'; save('nfps_fps', G.showFps ? 1 : 0); gfxUi(); };
+gfxApply(); gfxUi();
 $('fovIn').value = G.fov; $('fovV').textContent = G.fov;
 $('fovIn').oninput = e => { G.fov = +e.target.value; $('fovV').textContent = G.fov; save('nfps_fov', G.fov); };
 // 조준점 4종: 십자, 점, 원, 틈 십자
@@ -2373,8 +2426,32 @@ function buildMaps() {
   const opts = [['rand', '무작위'], ...MATCH_MAPS.map(k => [k, MAP_NAMES[k]])];
   if (!$('mapPick').options.length) $('mapPick').innerHTML = opts.map(([k, n]) => `<option value="${k}">${n}</option>`).join('');
   $('mapPick').value = opts.some(o => o[0] === G.mapPick) ? G.mapPick : 'rand';
+  mapPrev();
 }
-$('mapPick').addEventListener('change', () => { G.mapPick = $('mapPick').value; save('nfps_map', G.mapPick); });
+function mapPrev() {
+  const cv = $('mapPrev'), x = cv.getContext && cv.getContext('2d'); if (!x) return;
+  const W = cv.width, H = cv.height; x.clearRect(0, 0, W, H);
+  const k = G.mapPick;
+  if (!MAPS[k]) { x.fillStyle = 'rgba(255,255,255,.35)'; x.font = '700 40px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('?', W / 2, H / 2); return; }
+  const bx = MAPS[k].boxes, meshes = MAPS[k].grp.children;
+  let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, y0 = 1e9, y1 = -1e9;
+  for (const b of bx) { x0 = Math.min(x0, b.min[0]); x1 = Math.max(x1, b.max[0]); z0 = Math.min(z0, b.min[2]); z1 = Math.max(z1, b.max[2]); y0 = Math.min(y0, b.max[1]); y1 = Math.max(y1, b.max[1]); }
+  // 맵이 가로로 길면 그대로, 세로로 길면 돌려서 그림
+  const rot = (z1 - z0) > (x1 - x0);
+  const mw = rot ? z1 - z0 : x1 - x0, mh = rot ? x1 - x0 : z1 - z0;
+  const sc = Math.min((W - 8) / mw, (H - 8) / mh), ox = (W - mw * sc) / 2, oy = (H - mh * sc) / 2;
+  const P = (px, pz) => rot ? [ox + (pz - z0) * sc, oy + (x1 - px) * sc] : [ox + (px - x0) * sc, oy + (pz - z0) * sc];
+  const ord = bx.map((b, i) => i).sort((a, b) => bx[a].max[1] - bx[b].max[1]);
+  for (const i of ord) {
+    const b = bx[i], m = meshes[i]; const c = m && m.material && m.material.color ? m.material.color : null;
+    const sh = 0.55 + 0.45 * Math.min(1, Math.max(0, (b.max[1] - y0) / Math.max(1, y1 - y0)));
+    x.fillStyle = c ? `rgb(${Math.round(c.r * 255 * sh)},${Math.round(c.g * 255 * sh)},${Math.round(c.b * 255 * sh)})` : '#888';
+    const a = P(b.min[0], b.min[2]), d = P(b.max[0], b.max[2]);
+    x.fillRect(Math.min(a[0], d[0]), Math.min(a[1], d[1]), Math.max(1, Math.abs(d[0] - a[0])), Math.max(1, Math.abs(d[1] - a[1])));
+  }
+  MAPS[k].spawn.forEach((sp, i) => { const q = P(sp.p[0], sp.p[2]); x.fillStyle = i ? '#ff5a5a' : '#4aa8ff'; x.beginPath(); x.arc(q[0], q[1], 5, 0, 7); x.fill(); x.strokeStyle = '#000'; x.lineWidth = 1.5; x.stroke(); });
+}
+$('mapPick').addEventListener('change', () => { G.mapPick = $('mapPick').value; save('nfps_map', G.mapPick); mapPrev(); });
 if (!BOT_LV[G.botPick] && G.botPick !== 'off') G.botPick = 'normal';
 $('botPick').value = G.botPick;
 $('botPick').addEventListener('change', () => { G.botPick = $('botPick').value; save('nfps_bot', G.botPick); });
@@ -2480,7 +2557,7 @@ $('bPrac').onclick = () => { audioInit(); closeNet(); startMatch('practice', tru
 $('bRange').onclick = () => { audioInit(); closeNet(); startMatch('range', true); };
 $('bCancel').onclick = () => { closeNet(); $('lobby').classList.add('hide'); $('menu').classList.remove('hide'); };
 $('bKeys').onclick = () => $('keysOv').classList.remove('hide');
-$('bKeysX').onclick = () => $('keysOv').classList.add('hide');
+$('bKeysX').onclick = () => { $('keysOv').classList.add('hide'); if (kbWait) { kbWait = null; kbUi(); } };
 $('keysOv').addEventListener('click', e => { if (e.target === $('keysOv')) $('keysOv').classList.add('hide'); });
 
 // ---- 스킨 화면 ----
@@ -2625,10 +2702,11 @@ function quitToMenu(msg) {
 $('pause').addEventListener('click', e => { if (e.target === $('pause')) lock(); });
 
 // ================= 메인 루프 =================
-let last = now(), menuSpin = 0;
+let last = now(), menuSpin = 0; const FPSC = { n: 0, t: 0, p: now() };
 function frame() {
   requestAnimationFrame(frame);
   const t = now(); let dt = Math.min(0.05, t - last); last = t;
+  if (G.showFps) { FPSC.n++; FPSC.t += t - FPSC.p; FPSC.p = t; if (FPSC.t >= 0.5) { $('fpsTag').textContent = Math.round(FPSC.n / FPSC.t) + ' FPS'; FPSC.n = 0; FPSC.t = 0; } } else FPSC.p = t;
   if (G.mode !== 'menu') {
     if (G.mode === 'online' && !(G.netWait > 0) && G.phase !== 'over' && now() - opp.last > 10) netLost(); // 10초 동안 소식이 없으면 끊긴 걸로 봐요
     if (G.netWait > 0) {
@@ -2680,7 +2758,7 @@ function frame() {
 buildLoadout();
 addEventListener('pagehide', () => { if (mstDirty) saveMst(); });
 requestAnimationFrame(frame);
-window.NFPS = { meMesh, panTo, rerollQuest, tryWeapon, endTrial, oppSteps, BOT, BOT_LV, ST, statsUi, curSens, botThink, botGrid, PEND, showPend, eco: () => ECO, MAPS, MATCH_MAPS, questAdd, openShop, closeShop, pickMap, VMODELS, prevDrag, MS, NET, netLost, G, me, opp, K, pressed, WEAP, BOXES, lo, RT, STW, curST, REC, DR, POP, MST, mst, addXp, openSkins, closeSkins, setMap, hitTarget, drillStart, SKINS, startMatch, quitToMenu, claimHit, onNet, setMouse: v => { mouseL = v; if (v) me.fired = false; }, setMouseR: v => { mouseR = v; }, switchSlot, throwNade, wallNormal };
+window.NFPS = { KB, KB_DEF, vcode, kbSet, mapPrev, renderer, FPSC, meMesh, panTo, rerollQuest, tryWeapon, endTrial, oppSteps, BOT, BOT_LV, ST, statsUi, curSens, botThink, botGrid, PEND, showPend, eco: () => ECO, MAPS, MATCH_MAPS, questAdd, openShop, closeShop, pickMap, VMODELS, prevDrag, MS, NET, netLost, G, me, opp, K, pressed, WEAP, BOXES, lo, RT, STW, curST, REC, DR, POP, MST, mst, addXp, openSkins, closeSkins, setMap, hitTarget, drillStart, SKINS, startMatch, quitToMenu, claimHit, onNet, setMouse: v => { mouseL = v; if (v) me.fired = false; }, setMouseR: v => { mouseR = v; }, switchSlot, throwNade, wallNormal };
 }
 
 </script>
