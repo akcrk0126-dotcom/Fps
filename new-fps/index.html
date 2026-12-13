@@ -243,7 +243,7 @@ button.ghost:hover{color:var(--ink);background:none;border-color:transparent}
 <div id="hud" class="hide">
   <div id="top"><div id="tbar"><b id="sMe">0</b><div id="timer">2:00</div><b id="sOp">0</b></div><div id="rnd"></div></div>
   <div id="rtop" class="hide"><div><div id="rAcc">–</div><small>명중률</small></div><div class="rst"><span>명중</span><b id="rHit">0 / 0</b><span>헤드</span><b id="rHead">–</b><span>반응</span><b id="rRt">–</b></div></div>
-  <div id="rmis" class="hide"></div><div id="rhint" class="hide"><kbd id="rhintK">T</kbd>반응속도 훈련</div><div id="fpsTag" class="hide"></div><div id="ammoTip" class="hide"></div><div id="qcBox" class="hide"></div><div id="board" class="hide"></div><div id="mapTag"></div>
+  <div id="rmis" class="hide"></div><div id="rhint" class="hide"><kbd id="rhintK">T</kbd>반응속도 훈련<kbd id="rhintK2" style="margin-left:16px">U</kbd>30초 챌린지</div><div id="fpsTag" class="hide"></div><div id="ammoTip" class="hide"></div><div id="qcBox" class="hide"></div><div id="board" class="hide"></div><div id="mapTag"></div>
   <div id="feed"></div><div id="ping" class="hide"></div>
   <div id="cross"></div><svg id="rlRing" class="hide" viewBox="0 0 44 44" aria-hidden="true"><circle class="bg" cx="22" cy="22" r="19"/><circle class="fg" id="rlFg" cx="22" cy="22" r="19" stroke-dasharray="119.4" stroke-dashoffset="119.4"/></svg><div id="cue"></div><div id="killm"></div><div id="dmgdir"></div><div id="hitm"></div><div id="dmgnum"></div>
   <div id="otmark"><i></i><b></b></div>
@@ -336,6 +336,7 @@ button.ghost:hover{color:var(--ink);background:none;border-color:transparent}
     <div class="srow" data-tab="ctl"><label>헤드 연습</label><div class="seg" id="hoSeg"><button data-h="1">켜기</button><button data-h="0">끄기</button></div><span></span></div>
     <div class="srow" data-tab="scr"><label for="cszIn">조준점 크기</label><input id="cszIn" type="range" min="50" max="200" step="10" value="100"><span id="cszV">100</span></div>
     <div class="srow" data-tab="scr"><label>피해 숫자</label><div class="seg" id="dnSeg"><button data-n="1">켜기</button><button data-n="0">끄기</button></div><span></span></div>
+    <div class="srow" data-tab="ctl"><label>상하 반전</label><div class="seg" id="iySeg"><button data-y="1">켜기</button><button data-y="0">끄기</button></div><span></span></div>
     <div class="srow" data-tab="ctl"><label>무한 탄약</label><div class="seg" id="iaSeg"><button data-a="1">켜기</button><button data-a="0">끄기</button></div><span></span></div>
     <div class="lbl" data-tab="scr">조준점</div>
     <div class="cgrid" id="crossGrid" data-tab="scr"></div>
@@ -1542,7 +1543,7 @@ function resetDummy() {
 // ================= 입력 =================
 const pressed = {};
 // 키 바꾸기: 실제 키 → 게임 안의 기본 키 이름으로 바꿔서 씀
-const KB_ACT = [['fwd', '앞', 'KeyW'], ['back', '뒤', 'KeyS'], ['left', '왼쪽', 'KeyA'], ['right', '오른쪽', 'KeyD'], ['run', '달리기', 'ShiftLeft'], ['jump', '점프 · 벽점프', 'Space'], ['crouch', '슬라이드 · 앉기', 'KeyC'], ['fire', '공격 (키)', 'KeyF'], ['reload', '재장전', 'KeyR'], ['nade', '투척', 'KeyG'], ['drill', '반응속도 훈련', 'KeyT'], ['chat', '빠른 채팅', 'KeyY']];
+const KB_ACT = [['fwd', '앞', 'KeyW'], ['back', '뒤', 'KeyS'], ['left', '왼쪽', 'KeyA'], ['right', '오른쪽', 'KeyD'], ['run', '달리기', 'ShiftLeft'], ['jump', '점프 · 벽점프', 'Space'], ['crouch', '슬라이드 · 앉기', 'KeyC'], ['fire', '공격 (키)', 'KeyF'], ['reload', '재장전', 'KeyR'], ['nade', '투척', 'KeyG'], ['drill', '반응속도 훈련', 'KeyT'], ['chal', '30초 챌린지', 'KeyU'], ['chat', '빠른 채팅', 'KeyY']];
 const KB_DEF = Object.fromEntries(KB_ACT.map(a => [a[0], a[2]]));
 const KB_FIX = new Set(['Escape', 'Tab', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'MetaLeft', 'MetaRight']);
 const KB = Object.assign({}, KB_DEF, (() => { const v = load('nfps_keys', {}); return v && typeof v === 'object' ? v : {}; })());
@@ -1568,7 +1569,7 @@ let kbWait = null;
 function kbUi() {
   const fix = [['벽타기', keyName(KB.fwd) + ' + 벽'], ['공격', '좌클릭'], ['저격 조준경', '우클릭'], ['무기 바꾸기', '1~4 · 휠'], ['일시정지', 'Esc']];
   $('kbList').innerHTML = KB_ACT.map(([a, n]) => `<span>${n}</span><button data-a="${a}" class="${kbWait === a ? 'wait' : ''}">${kbWait === a ? '키 누르기' : keyName(KB[a])}</button>`).join('') + fix.map(([n, k]) => `<span>${n}</span><span class="fx">${k}</span>`).join('');
-  $('rhintK').textContent = keyName(KB.drill);
+  $('rhintK').textContent = keyName(KB.drill); $('rhintK2').textContent = keyName(KB.chal);
 }
 $('kbList').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; kbWait = kbWait === b.dataset.a ? null : b.dataset.a; $('kbNote').textContent = kbWait ? '새 키를 눌러요 · Esc는 취소' : '바꿀 키를 누르고 새 키를 눌러요'; kbUi(); });
 $('kbReset').onclick = () => { Object.assign(KB, KB_DEF); kbWait = null; kbSave(); $('kbNote').textContent = '기본값으로 돌렸어요'; };
@@ -1606,7 +1607,7 @@ addEventListener('wheel', e => { if (!locked) return; switchSlot((me.slot + (e.d
 addEventListener('mousemove', e => {
   if (!locked) return;
   const s = 0.0022 * curSens() * (me.scoped ? G.scopeS * Math.tan(15 * Math.PI / 180) / Math.tan(G.fov * Math.PI / 360) : 1);
-  me.yaw -= e.movementX * s; me.pitch = clamp(me.pitch - e.movementY * s, -1.5, 1.5);
+  me.yaw -= e.movementX * s; me.pitch = clamp(me.pitch - (G.invY ? -1 : 1) * e.movementY * s, -1.5, 1.5);
 });
 document.addEventListener('pointerlockchange', () => {
   locked = document.pointerLockElement === renderer.domElement;
@@ -1695,7 +1696,7 @@ function resetSettings() {
   const sl = (id, v) => { $(id).value = v; $(id).dispatchEvent(new Event('input')); };
   const sg = (id, sel) => { const b = $(id).querySelector(sel); if (b) b.click(); };
   sg('devSeg', '[data-d="pad"]'); sl('sens', 1.8); sg('devSeg', '[data-d="mouse"]'); sl('sens', 1);
-  sl('scopeIn', 0.8); sl('fovIn', 90); sl('volIn', 100); sl('stepIn', 100); sl('briIn', 100); sl('shakeIn', 100); sl('cszIn', 100); sl('gunIn', 100); sg('iaSeg', '[data-a="0"]');
+  sl('scopeIn', 0.8); sl('fovIn', 90); sl('volIn', 100); sl('stepIn', 100); sl('briIn', 100); sl('shakeIn', 100); sl('cszIn', 100); sl('gunIn', 100); sg('iaSeg', '[data-a="0"]'); sg('iySeg', '[data-y="0"]');
   sg('opcSeg', '[data-c="red"]'); sg('kcSeg', '[data-k="1"]'); sg('gfxSeg', '[data-q="mid"]'); sg('fpsSeg', '[data-f="0"]');
   sg('ccSeg', '[data-c="0"]'); sg('ksSeg', '[data-s="0"]'); sg('hoSeg', '[data-h="0"]'); sg('dnSeg', '[data-n="1"]'); sg('tsSeg', '[data-s="1"]');
   const c0 = $('crossGrid').querySelector('[data-i="0"]'); if (c0) c0.click();
@@ -1750,6 +1751,10 @@ gunUi();
 G.infAmmo = load('nfps_ia', 0) ? 1 : 0;
 function iaUi() { for (const b of $('iaSeg').children) b.classList.toggle('on', +b.dataset.a === G.infAmmo); }
 for (const b of $('iaSeg').children) b.onclick = () => { G.infAmmo = +b.dataset.a; save('nfps_ia', G.infAmmo); iaUi(); };
+G.invY = load('nfps_iy', 0) ? 1 : 0;
+function iyUi() { for (const b of $('iySeg').children) b.classList.toggle('on', +b.dataset.y === G.invY); }
+for (const b of $('iySeg').children) b.onclick = () => { G.invY = +b.dataset.y; save('nfps_iy', G.invY); iyUi(); };
+iyUi();
 iaUi();
 G.dmgNum = load('nfps_dn', 1) ? 1 : 0;
 function dnUi() { for (const b of $('dnSeg').children) b.classList.toggle('on', +b.dataset.n === G.dmgNum); }
@@ -2275,6 +2280,7 @@ let REC = load('nfps_range_rec', {}); if (!REC || typeof REC !== 'object') REC =
 if ('avg' in REC || 'one' in REC) { delete REC.avg; delete REC.one; } // 예전 (무기 구분 없는) 기록은 버림
 const recOf = k => { const r = REC[k]; return r && typeof r === 'object' ? r : (REC[k] = {}); };
 const DR = { w: 'ar', on: false, n: 0, total: 15, wait: 0, rts: [], shots: 0, hits: 0, miss: 0, last: null };
+const CH = { on: false, t: 0, n: 0, shots: 0, wait: 0, w: 'ar', LEN: 30 }, CHB = (() => { const v = load('nfps_chb', {}); return v && typeof v === 'object' ? v : {}; })();
 function makeTarget(kind, x, z, opt = {}) {
   const g = new THREE.Group(), inner = new THREE.Group(); g.add(inner);
   const body = new THREE.Mesh(new THREE.BoxGeometry(0.72, 1.4, 0.44), new THREE.MeshLambertMaterial({ color: kind === 'pop' ? 0xff6a4a : 0xe9e1cf }));
@@ -2302,7 +2308,7 @@ const POP = makeTarget('pop', 0, -15);
 const hittable = t => t.g.visible && t.down <= 0 && t.active;
 function resetRange() {
   for (const t of RT) { t.hp = MAX_HP; t.down = 0; t.fallA = 0; t.inner.rotation.x = 0; if (t.kind !== 'pop') t.pos.y = 0; t.vy = 0; }
-  for (const k in STW) delete STW[k]; drillStop();
+  for (const k in STW) delete STW[k]; drillStop(); chStop();
   RM.air = RM.slide = 0; RM.done = {}; rmUi(); clearHoles();
 }
 function traceRange(o, d, wt) {
@@ -2332,7 +2338,8 @@ function hitTarget(t, dmg, head, w) {
   questAdd('range', 1);
   t.flash = 0.1;
   if (t.kind === 'pop') {
-    const r = now() - t.t0; DR.rts.push(r); DR.hits++;
+    if (DR.on) { DR.rts.push(now() - t.t0); DR.hits++; }
+    if (CH.on) CH.n++;
     addXp(w, Math.min(dmg, MAX_HP)); burst(t.pos.clone().add(new V3(0, 1.2, 0)), 0xff6a4a, 10, 4); killSnd();
     popDown(); return;
   }
@@ -2340,7 +2347,7 @@ function hitTarget(t, dmg, head, w) {
   if (t.hp <= 0) { t.hp = 0; t.down = 1.6; addXp(w, 100); killSnd(); }
 }
 function rangeShot(per) {
-  const S = curST(); S.shots++; if (DR.on) DR.shots++;
+  const S = curST(); S.shots++; if (DR.on) DR.shots++; if (CH.on) CH.shots++;
   let head = false, total = 0;
   for (const [t, v] of per) { total += v.d; if (v.head) head = true; }
   if (per.size) { S.hits++; if (head) S.heads++; }
@@ -2363,17 +2370,31 @@ function rangeFrag(p) {
 }
 // 반응속도 훈련
 function drillStart() {
+  chStop();
   Object.assign(DR, { w: curW(), on: true, n: 0, wait: 1.6, rts: [], shots: 0, hits: 0, miss: 0 });
   POP.active = false; POP.g.visible = false;
   showBanner('반응속도 훈련', `${WEAP[DR.w].name} · ${DR.total}개`, 1.5);
 }
-function drillStop() { DR.on = false; POP.active = false; POP.g.visible = false; }
+function drillStop() { DR.on = false; if (!CH.on) { POP.active = false; POP.g.visible = false; } }
+// 30초 챌린지: 30초 동안 튀어나오는 표적을 몇 개 맞히나
+function chStart() {
+  drillStop(); Object.assign(CH, { on: true, t: CH.LEN, n: 0, shots: 0, wait: 0.8, w: curW() });
+  POP.active = false; POP.g.visible = false;
+  showBanner('30초 챌린지', WEAP[CH.w].name + (CHB[CH.w] ? ` · 최고 ${CHB[CH.w]}개` : ''), 1.2);
+}
+function chStop() { CH.on = false; POP.active = false; POP.g.visible = false; }
+function chEnd() {
+  const n = CH.n, acc = CH.shots ? Math.round(n / CH.shots * 100) : 0, prev = CHB[CH.w] || 0, rec = n > prev;
+  chStop(); if (rec) { CHB[CH.w] = n; save('nfps_chb', CHB); }
+  showBanner(`${n}개 맞힘`, `명중률 ${acc}%` + (rec ? (prev ? ` · 신기록 (전 ${prev}개)` : ' · 첫 기록') : ` · 최고 ${prev}개`), 4.5);
+  if (rec && n) killSnd();
+}
 function popUp() {
   let x; do { x = (Math.random() * 2 - 1) * 15; } while (Math.abs(x) < 1.4);
   POP.pos.set(x, 0, -10 - Math.random() * 22); POP.hp = MAX_HP; POP.down = 0; POP.up = 0; POP.life = 2.0; POP.t0 = now();
-  POP.active = true; POP.g.visible = true; DR.n++; sfx('tick');
+  POP.active = true; POP.g.visible = true; if (DR.on) DR.n++; if (CH.on) POP.life = 1.5; sfx('tick');
 }
-function popDown() { POP.active = false; POP.g.visible = false; DR.wait = 0.5 + Math.random() * 1.3; }
+function popDown() { POP.active = false; POP.g.visible = false; DR.wait = 0.5 + Math.random() * 1.3; CH.wait = 0.15 + Math.random() * 0.25; }
 function drillEnd() {
   DR.on = false;
   const n = DR.rts.length; const avg = n ? DR.rts.reduce((a, b) => a + b, 0) / n : null; const best = n ? Math.min(...DR.rts) : null;
@@ -2391,6 +2412,13 @@ let nadeT = 0;
 function stepRange(dt) {
   if (me.nade <= 0) { nadeT += dt; if (nadeT > 1.5) { me.nade = 1; nadeT = 0; } } else nadeT = 0; // 사격장은 투척물 계속 채워짐
   if (pressed.KeyT) { if (DR.on) { drillStop(); showBanner('훈련 중지', '', 0.8); } else drillStart(); }
+  if (pressed.KeyU) { if (CH.on) { chStop(); showBanner('챌린지 중지', '', 0.8); } else chStart(); }
+  if (CH.on) {
+    CH.t -= dt;
+    if (CH.t <= 0) chEnd();
+    else if (!POP.active) { CH.wait -= dt; if (CH.wait <= 0) popUp(); }
+    else { POP.up = Math.min(1, POP.up + dt / 0.12); POP.life -= dt; if (POP.life <= 0) popDown(); }
+  }
   if (DR.on) {
     if (!POP.active) { DR.wait -= dt; if (DR.wait <= 0) { if (DR.n >= DR.total) drillEnd(); else popUp(); } }
     else { POP.up = Math.min(1, POP.up + dt / 0.12); POP.life -= dt; if (POP.life <= 0) { DR.miss++; popDown(); } }
@@ -2399,7 +2427,7 @@ function stepRange(dt) {
   for (const t of RT) {
     t.flash = Math.max(0, t.flash - dt);
     if (t.kind !== 'pop') {
-      t.g.visible = !DR.on;
+      t.g.visible = !DR.on && !CH.on;
       if (t.down > 0) { t.down -= dt; if (t.pos.y > 0) { t.pos.y = Math.max(0, t.pos.y - dt * 6); } if (t.down <= 0) { t.down = 0; t.hp = MAX_HP; } }
       else if (t.sp) {
         if (t.kind === 'strafe') { t.turnT -= dt; if (t.turnT <= 0) { t.dir = Math.random() < 0.5 ? -1 : 1; t.turnT = 0.25 + Math.random() * 0.65; } }
@@ -2425,7 +2453,7 @@ function updateRangeHud() {
   $('rAcc').textContent = S.shots ? Math.round(S.hits / S.shots * 100) + '%' : '–';
   $('rHit').textContent = `${S.hits} / ${S.shots}`;
   $('rHead').textContent = S.hits ? Math.round(S.heads / S.hits * 100) + '%' : '–';
-  $('rRt').textContent = DR.on ? `${DR.n} / ${DR.total}` : DR.last != null && DR.w === k ? DR.last.toFixed(3) + '초' : R.avg ? '최고 ' + R.avg.toFixed(3) : '–';
+  $('rRt').textContent = CH.on ? `${CH.n}개 · ${Math.max(0, Math.ceil(CH.t))}초` : DR.on ? `${DR.n} / ${DR.total}` : DR.last != null && DR.w === k ? DR.last.toFixed(3) + '초' : R.avg ? '최고 ' + R.avg.toFixed(3) : '–';
 }
 
 // ================= HUD =================
@@ -2446,7 +2474,7 @@ const projV = new V3();
 let lastPh = '', rndKey = '';
 function updateHud(dt) {
   const my = G.idx, op = oi(), rng = G.mode === 'range';
-  $('top').classList.toggle('hide', rng); $('rtop').classList.toggle('hide', !rng); $('rhint').classList.toggle('hide', !rng || DR.on); $('rmis').classList.toggle('hide', !rng);
+  $('top').classList.toggle('hide', rng); $('rtop').classList.toggle('hide', !rng); $('rhint').classList.toggle('hide', !rng || DR.on || CH.on); $('rmis').classList.toggle('hide', !rng);
   if (rng) updateRangeHud();
   $('sMe').textContent = G.score[my]; $('sOp').textContent = G.score[op];
   const tm = $('timer');
@@ -3051,7 +3079,7 @@ function startMatch(mode, host, map) {
   else if (host) startRound();
 }
 function quitToMenu(msg) {
-  clearTimeout(retryT); G.netWait = 0; G.ping = 0; closeNet(); G.mode = 'menu'; G.phase = 'wait'; drillStop(); menuMap(); saveMst(); endTrial(); buildLoadout();
+  clearTimeout(retryT); G.netWait = 0; G.ping = 0; closeNet(); G.mode = 'menu'; G.phase = 'wait'; drillStop(); chStop(); menuMap(); saveMst(); endTrial(); buildLoadout();
   opp.mesh.visible = false; meMesh.visible = false; G.kcHid = false; $('kcTag').classList.add('hide');
   for (const n of NADES) scene.remove(n.m); NADES.length = 0; for (const s of SMOKES) scene.remove(s.g); SMOKES.length = 0;
   $('hud').classList.add('hide'); $('pause').classList.add('hide'); $('over').classList.add('hide'); $('lobby').classList.add('hide');
@@ -3121,7 +3149,7 @@ function frame() {
 buildLoadout();
 addEventListener('pagehide', () => { if (mstDirty) saveMst(); });
 requestAnimationFrame(frame);
-window.NFPS = { MENU_V, menuMap, cdn: () => CDN, shareCode, loadShare, setTab, BEST, killSnd, MS_: MS, boardStep, TSPD, CROSS_COL, FX, SMOKES, burst, smokeCloud, HOLES, BST, addHole, resetSettings, RM, isWeekend, qReward, HIST, hemi, sun, LH, LOW_HP, QC, qcToggle, qcSend, oppName, nameTag, winFx, OPC, KB, KB_DEF, vcode, kbSet, mapPrev, renderer, FPSC, meMesh, panTo, rerollQuest, tryWeapon, endTrial, oppSteps, BOT, BOT_LV, ST, statsUi, curSens, botThink, botGrid, PEND, showPend, eco: () => ECO, MAPS, MATCH_MAPS, questAdd, openShop, closeShop, pickMap, VMODELS, prevDrag, MS, NET, netLost, G, me, opp, K, pressed, WEAP, BOXES, lo, RT, STW, curST, REC, DR, POP, MST, mst, addXp, openSkins, closeSkins, setMap, hitTarget, drillStart, SKINS, startMatch, quitToMenu, claimHit, onNet, setMouse: v => { mouseL = v; if (v) me.fired = false; }, setMouseR: v => { mouseR = v; }, switchSlot, throwNade, wallNormal };
+window.NFPS = { CH, CHB, chStart, chEnd, MENU_V, menuMap, cdn: () => CDN, shareCode, loadShare, setTab, BEST, killSnd, MS_: MS, boardStep, TSPD, CROSS_COL, FX, SMOKES, burst, smokeCloud, HOLES, BST, addHole, resetSettings, RM, isWeekend, qReward, HIST, hemi, sun, LH, LOW_HP, QC, qcToggle, qcSend, oppName, nameTag, winFx, OPC, KB, KB_DEF, vcode, kbSet, mapPrev, renderer, FPSC, meMesh, panTo, rerollQuest, tryWeapon, endTrial, oppSteps, BOT, BOT_LV, ST, statsUi, curSens, botThink, botGrid, PEND, showPend, eco: () => ECO, MAPS, MATCH_MAPS, questAdd, openShop, closeShop, pickMap, VMODELS, prevDrag, MS, NET, netLost, G, me, opp, K, pressed, WEAP, BOXES, lo, RT, STW, curST, REC, DR, POP, MST, mst, addXp, openSkins, closeSkins, setMap, hitTarget, drillStart, SKINS, startMatch, quitToMenu, claimHit, onNet, setMouse: v => { mouseL = v; if (v) me.fired = false; }, setMouseR: v => { mouseR = v; }, switchSlot, throwNade, wallNormal };
 }
 
 </script>
