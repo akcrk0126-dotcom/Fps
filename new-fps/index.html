@@ -107,7 +107,11 @@ button.ghost:hover{color:var(--ink);background:none;border-color:transparent}
 .chip.lock{opacity:.6;border-style:dashed}
 .chip.lock small{opacity:1;color:var(--acc)}
 .qlist{display:flex;flex-direction:column;gap:6px}
-.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}.seg.s3{grid-template-columns:1fr 1fr 1fr}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}.seg.s3{grid-template-columns:1fr 1fr 1fr}.seg.s4{grid-template-columns:repeat(4,1fr)}
+.seg .cdot{display:inline-block;width:12px;height:12px;border-radius:50%;border:1px solid rgba(0,0,0,.5)}
+#board{position:absolute;left:50%;top:22%;transform:translateX(-50%);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 16px;min-width:260px;text-shadow:none;font-variant-numeric:tabular-nums}
+#board .bh{display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-bottom:8px;font-weight:800}#board .bh small{color:var(--dim);font-weight:400}
+#board .br{display:flex;justify-content:space-between;gap:24px;font-size:14px;padding:3px 0;border-top:1px solid var(--line)}#board .br span{color:var(--dim)}
 .kb{display:grid;grid-template-columns:1fr auto;gap:6px 14px;align-items:center;font-size:14px;color:var(--dim);margin-top:6px}.kb button{min-width:84px;min-height:30px;padding:3px 10px;font-weight:800}.kb button.wait{border-color:var(--acc);color:var(--acc)}.kb .fx{justify-self:end;color:var(--ink);font-weight:800;padding-right:10px}
 #setOv,#keysOv{z-index:30}
 #introOv .keys{grid-template-columns:auto 1fr;font-size:15px}
@@ -230,7 +234,7 @@ button.ghost:hover{color:var(--ink);background:none;border-color:transparent}
 <div id="hud" class="hide">
   <div id="top"><div id="tbar"><b id="sMe">0</b><div id="timer">2:00</div><b id="sOp">0</b></div><div id="rnd"></div></div>
   <div id="rtop" class="hide"><div><div id="rAcc">–</div><small>명중률</small></div><div class="rst"><span>명중</span><b id="rHit">0 / 0</b><span>헤드</span><b id="rHead">–</b><span>반응</span><b id="rRt">–</b></div></div>
-  <div id="rmis" class="hide"></div><div id="rhint" class="hide"><kbd id="rhintK">T</kbd>반응속도 훈련</div><div id="fpsTag" class="hide"></div><div id="ammoTip" class="hide"></div><div id="qcBox" class="hide"></div>
+  <div id="rmis" class="hide"></div><div id="rhint" class="hide"><kbd id="rhintK">T</kbd>반응속도 훈련</div><div id="fpsTag" class="hide"></div><div id="ammoTip" class="hide"></div><div id="qcBox" class="hide"></div><div id="board" class="hide"></div>
   <div id="feed"></div><div id="ping" class="hide"></div>
   <div id="cross"></div><div id="cue"></div><div id="killm"></div><div id="dmgdir"></div><div id="hitm"></div><div id="dmgnum"></div>
   <div id="otmark"><i></i><b></b></div>
@@ -315,6 +319,8 @@ button.ghost:hover{color:var(--ink);background:none;border-color:transparent}
     <div class="srow"><label>그래픽</label><div class="seg s3" id="gfxSeg"><button data-q="low">낮음</button><button data-q="mid">보통</button><button data-q="high">높음</button></div><span></span></div>
     <div class="srow"><label>프레임</label><div class="seg" id="fpsSeg"><button data-f="0">끄기</button><button data-f="1">켜기</button></div><span></span></div>
     <div class="srow"><label for="shakeIn">흔들림</label><input id="shakeIn" type="range" min="0" max="100" step="5" value="100"><span id="shakeV">100</span></div>
+    <div class="srow"><label>조준점 색</label><div class="seg s4" id="ccSeg"><button data-c="0" aria-label="흰색"><i class="cdot" style="background:#fff"></i></button><button data-c="1" aria-label="초록"><i class="cdot" style="background:#4dff7a"></i></button><button data-c="2" aria-label="노랑"><i class="cdot" style="background:#ffe14d"></i></button><button data-c="3" aria-label="하늘"><i class="cdot" style="background:#4de1ff"></i></button></div><span></span></div>
+    <div class="srow"><label>표적 속도</label><div class="seg s3" id="tsSeg"><button data-s="0">느림</button><button data-s="1">보통</button><button data-s="2">빠름</button></div><span></span></div>
     <div class="lbl">조준점</div>
     <div class="cgrid" id="crossGrid"></div>
     <div class="row" style="justify-content:space-between;margin-top:12px"><span class="note" id="setNote" style="margin:0"></span><button class="ghost" id="bSetReset">설정 초기화</button></div>
@@ -1334,7 +1340,7 @@ function explode(n) {
 
 // ================= 판정/네트워크 공통 =================
 const NET = { peer: null, conn: null, sendT: 0, code: '' };
-const MS = { shots: 0, hits: 0, heads: 0, dmg: 0 }; // 이번 판 내 기록
+const MS = { shots: 0, hits: 0, heads: 0, dmg: 0, k: 0, d: 0 }; // 이번 판 내 기록
 function send(m) { if (NET.conn && NET.conn.open) { try { NET.conn.send(m); } catch (e) {} } }
 function claimHit(target, dmg, info) {
   if (G.mode === 'range') { if (target !== G.idx && FOE.rt) hitTarget(FOE.rt, dmg, info.part === 'head', info.w); return; }
@@ -1411,6 +1417,19 @@ function qcRecv(i) {
   addFeed(oppName() + ': ' + QC_TXT[i], 'var(--op)');
   if (G.phase === 'over') $('againNote').textContent = oppName() + ': ' + QC_TXT[i];
 }
+// Tab 누르고 있으면 이번 판 기록
+let boardKey = '';
+function boardStep() {
+  const el = $('board'); const on = !!K.Tab && (G.mode === 'online' || G.mode === 'practice') && G.phase !== 'over';
+  if (!on) { if (!el.classList.contains('hide')) el.classList.add('hide'); boardKey = ''; return; }
+  const sc = G.score || [0, 0], me0 = G.idx, acc = MS.shots ? Math.round(MS.hits / MS.shots * 100) + '%' : '-';
+  const key = [sc[me0], sc[1 - me0], MS.k, MS.d, MS.heads, acc, MS.dmg, G.round].join('|');
+  if (key !== boardKey) { boardKey = key;
+    const R = (a, b) => `<div class="br"><span>${a}</span><b>${b}</b></div>`;
+    el.innerHTML = `<div class="bh"><span>${sc[me0]} : ${sc[1 - me0]}</span><small>vs ${String(oppName()).replace(/[&<>"']/g, '')} · ${G.round || 1}라운드</small></div>` +
+      R('킬', MS.k) + R('데스', MS.d) + R('헤드샷', MS.heads) + R('명중률', acc) + R('준 피해', Math.round(MS.dmg)); }
+  el.classList.remove('hide');
+}
 function qcStep(dt) { if (QC.open) { QC.t -= dt; if (QC.t <= 0) { QC.open = false; qcUi(); } } }
 $('qcOver').innerHTML = QC_TXT.map((t, i) => `<button data-i="${i}">${t}</button>`).join('');
 $('qcOver').addEventListener('click', e => { const b = e.target.closest('button'); if (b) qcSend(+b.dataset.i); });
@@ -1428,6 +1447,7 @@ function winFx() {
 }
 function onKill(k) {
   const mine = k.k === G.idx && k.v !== G.idx;
+  if (mine) MS.k++; if (k.v === G.idx) MS.d++;
   const txt = k.k === k.v ? (k.v === G.idx ? '내 수류탄에 당함' : '상대가 자기 수류탄에 당함') :
     (mine ? oppName() + ' 처치' : oppName() + '에게 처치됨') + ' · ' + WEAP[k.w].name + (k.back ? ' 백스탭' : '') + (k.h && !k.back ? ' · 헤드샷' : '');
   addFeed(txt, mine ? 'var(--me)' : 'var(--op)');
@@ -1622,6 +1642,7 @@ function resetSettings() {
   sg('devSeg', '[data-d="pad"]'); sl('sens', 1.8); sg('devSeg', '[data-d="mouse"]'); sl('sens', 1);
   sl('scopeIn', 0.8); sl('fovIn', 90); sl('volIn', 100); sl('stepIn', 100); sl('briIn', 100); sl('shakeIn', 100);
   sg('opcSeg', '[data-c="red"]'); sg('kcSeg', '[data-k="1"]'); sg('gfxSeg', '[data-q="mid"]'); sg('fpsSeg', '[data-f="0"]');
+  sg('ccSeg', '[data-c="0"]'); sg('tsSeg', '[data-s="1"]');
   const c0 = $('crossGrid').querySelector('[data-i="0"]'); if (c0) c0.click();
 }
 $('bSetReset').onclick = () => {
@@ -1652,9 +1673,20 @@ function crossSvg(n) {
   else if (n === 2) g = '<circle cx="13" cy="13" r="8" fill="none"/><circle cx="13" cy="13" r="1.4" class="f"/>';
   else g = L(13, 2, 13, 9) + L(13, 17, 13, 24) + L(2, 13, 9, 13) + L(17, 13, 24, 13) + '<circle cx="13" cy="13" r="1.4" class="f"/>';
   const layer = (c, w) => `<g stroke="${c}" stroke-width="${w}" stroke-linecap="round" fill="${c}">${g.replace(/class="f"/g, `stroke-width="${w - 1}"`)}</g>`;
-  return `<svg viewBox="0 0 26 26" aria-hidden="true">${layer('rgba(0,0,0,.75)', 4)}${layer('#fff', 2)}</svg>`;
+  return `<svg viewBox="0 0 26 26" aria-hidden="true">${layer('rgba(0,0,0,.75)', 4)}${layer(CROSS_COL[G.crossC] || '#fff', 2)}</svg>`;
 }
 const CROSS_NAMES = ['십자', '점', '원', '틈 십자'];
+const CROSS_COL = ['#fff', '#4dff7a', '#ffe14d', '#4de1ff'];
+G.crossC = load('nfps_crossc', 0) | 0; if (!(G.crossC >= 0 && G.crossC <= 3)) G.crossC = 0;
+function ccUi() { for (const b of $('ccSeg').children) b.classList.toggle('on', +b.dataset.c === G.crossC); }
+for (const b of $('ccSeg').children) b.onclick = () => { G.crossC = +b.dataset.c; save('nfps_crossc', G.crossC); ccUi(); applyCross(); };
+ccUi();
+// 사격장 움직이는 표적 속도
+const TSPD = [0.6, 1, 1.4];
+G.tspd = load('nfps_tspd', 1) | 0; if (!(G.tspd >= 0 && G.tspd <= 2)) G.tspd = 1;
+function tsUi() { for (const b of $('tsSeg').children) b.classList.toggle('on', +b.dataset.s === G.tspd); }
+for (const b of $('tsSeg').children) b.onclick = () => { G.tspd = +b.dataset.s; save('nfps_tspd', G.tspd); tsUi(); };
+tsUi();
 function applyCross() {
   $('cross').innerHTML = crossSvg(G.cross);
   $('crossGrid').innerHTML = CROSS_NAMES.map((nm, i) => `<button data-i="${i}" class="${i === G.cross ? 'on' : ''}" aria-label="${nm}" title="${nm}">${crossSvg(i)}</button>`).join('');
@@ -2286,7 +2318,7 @@ function stepRange(dt) {
           if (t.pos.y <= 0) { t.hopT -= dt; if (t.hopT <= 0) { t.vy = M.jump; t.pos.y = 0.001; t.hopT = 0.25 + Math.random() * 0.7; } }
           if (t.pos.y > 0) { t.vy -= M.grav * dt; t.pos.y += t.vy * dt; if (t.pos.y <= 0) { t.pos.y = 0; t.vy = 0; } }
         }
-        t.pos.x += t.dir * t.sp * dt;
+        t.pos.x += t.dir * t.sp * (TSPD[G.tspd] || 1) * dt;
         if (t.pos.x > t.x1) { t.pos.x = t.x1; t.dir = -1; } if (t.pos.x < t.x0) { t.pos.x = t.x0; t.dir = 1; }
       }
     }
@@ -2894,7 +2926,7 @@ function startMatch(mode, host, map) {
   if (!MATCH_MAPS.includes(map)) map = 'arena';
   setMap(mode === 'range' ? 'range' : map); G.map = map;
   $('skins').classList.add('hide'); $('shopOv').classList.add('hide'); $('boxOv').classList.add('hide'); boxBusy = false; $('keysOv').classList.add('hide'); closeSet();
-  G.mode = mode; G.host = host; G.idx = host ? 0 : 1; G.netWait = 0; G.rmMe = G.rmOpp = false; G.ping = mode === 'online' && G.ping > 0 ? G.ping : 0; MS.shots = MS.hits = MS.heads = MS.dmg = MS.coin = 0; G.paid = false;
+  G.mode = mode; G.host = host; G.idx = host ? 0 : 1; G.netWait = 0; G.rmMe = G.rmOpp = false; G.ping = mode === 'online' && G.ping > 0 ? G.ping : 0; MS.shots = MS.hits = MS.heads = MS.dmg = MS.coin = MS.k = MS.d = 0; G.paid = false;
   G.score = [0, 0]; G.round = 0; G.hp = [MAX_HP, MAX_HP]; G.phase = 'wait'; G.t = 0; lastPh = ''; G.log = []; G.death = null; G.lastKill = null; G.kcHid = false; meMesh.visible = false;
   opp.mesh.visible = mode !== 'range'; opp.mesh.userData.mats[0].color.set(OPC[G.opc]); opp.sk = 0; opp.au = 0; opp.wr = -1;
   BOT.on = mode === 'practice' && G.botPick !== 'off'; BOT.lv = BOT_LV[G.botPick] || BOT_LV.normal; BOT.grid = null; BOT.grids.clear();
@@ -2933,6 +2965,7 @@ function frame() {
   requestAnimationFrame(frame);
   const t = now(); let dt = Math.min(0.05, t - last); last = t;
   if (G.showFps) { FPSC.n++; FPSC.t += t - FPSC.p; FPSC.p = t; if (FPSC.t >= 0.5) { $('fpsTag').textContent = Math.round(FPSC.n / FPSC.t) + ' FPS'; FPSC.n = 0; FPSC.t = 0; } } else FPSC.p = t;
+  boardStep();
   if (G.mode !== 'menu') {
     qcStep(dt); stepHoles(dt);
     if (G.mode === 'online' && !(G.netWait > 0) && G.phase !== 'over' && now() - opp.last > 10) netLost(); // 10초 동안 소식이 없으면 끊긴 걸로 봐요
@@ -2985,7 +3018,7 @@ function frame() {
 buildLoadout();
 addEventListener('pagehide', () => { if (mstDirty) saveMst(); });
 requestAnimationFrame(frame);
-window.NFPS = { FX, SMOKES, burst, smokeCloud, HOLES, BST, addHole, resetSettings, RM, isWeekend, qReward, HIST, hemi, sun, LH, LOW_HP, QC, qcToggle, qcSend, oppName, nameTag, winFx, OPC, KB, KB_DEF, vcode, kbSet, mapPrev, renderer, FPSC, meMesh, panTo, rerollQuest, tryWeapon, endTrial, oppSteps, BOT, BOT_LV, ST, statsUi, curSens, botThink, botGrid, PEND, showPend, eco: () => ECO, MAPS, MATCH_MAPS, questAdd, openShop, closeShop, pickMap, VMODELS, prevDrag, MS, NET, netLost, G, me, opp, K, pressed, WEAP, BOXES, lo, RT, STW, curST, REC, DR, POP, MST, mst, addXp, openSkins, closeSkins, setMap, hitTarget, drillStart, SKINS, startMatch, quitToMenu, claimHit, onNet, setMouse: v => { mouseL = v; if (v) me.fired = false; }, setMouseR: v => { mouseR = v; }, switchSlot, throwNade, wallNormal };
+window.NFPS = { MS_: MS, boardStep, TSPD, CROSS_COL, FX, SMOKES, burst, smokeCloud, HOLES, BST, addHole, resetSettings, RM, isWeekend, qReward, HIST, hemi, sun, LH, LOW_HP, QC, qcToggle, qcSend, oppName, nameTag, winFx, OPC, KB, KB_DEF, vcode, kbSet, mapPrev, renderer, FPSC, meMesh, panTo, rerollQuest, tryWeapon, endTrial, oppSteps, BOT, BOT_LV, ST, statsUi, curSens, botThink, botGrid, PEND, showPend, eco: () => ECO, MAPS, MATCH_MAPS, questAdd, openShop, closeShop, pickMap, VMODELS, prevDrag, MS, NET, netLost, G, me, opp, K, pressed, WEAP, BOXES, lo, RT, STW, curST, REC, DR, POP, MST, mst, addXp, openSkins, closeSkins, setMap, hitTarget, drillStart, SKINS, startMatch, quitToMenu, claimHit, onNet, setMouse: v => { mouseL = v; if (v) me.fired = false; }, setMouseR: v => { mouseR = v; }, switchSlot, throwNade, wallNormal };
 }
 
 </script>
