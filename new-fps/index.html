@@ -1492,7 +1492,7 @@ function onKill(k) {
 }
 const WICON = {ar: '<path d="M2 6h6V5h22V4h3v2h13v2H33v1h-5l-2 5h-4l1-5h-5v3h-3V9H9l-2 4H2z"/>', smg: '<path d="M8 5h22V4h2v2h8v2h-8v1h-4l-1 6h-3l1-6h-4l-2 3h-3V8H8z"/>', sg: '<path d="M2 7h8V5h36v3H20v2h-6l-2 3H6l2-4H2z"/>', sr: '<path d="M14 2h10v2h-2v1h-6V4h-2zM2 7h7V5h39v2H30v2h-6l-1 4h-4l1-4H10l-3 4H2z"/>', pistol: '<path d="M14 4h20v4H24l-1 2h-3l-2 5h-5l2-7h-1z"/>', rev: '<path d="M12 5h4V4h4v1h14v3H22v2h-3l-2 5h-5l2-6h-2z"/>', knife: '<path d="M4 7h14V5h4v2h6c8 0 14 1 18 3H28v2h-6v-2H4z"/>', axe: '<path d="M2 7h30v2H2zM30 2c6 1 10 3 12 6-2 3-6 5-12 6z"/>', hammer: '<path d="M2 7h30v2H2zM30 3h12v10H30z"/>', knuck: '<path d="M12 4h24v5H12zM14 9h20v3H14zM15 5h4v3h-4zM21 5h4v3h-4zM27 5h4v3h-4z"/>', katana: '<path d="M2 8h12V7h2v1h2V6h2v2c10 0 18-1 26-4-6 4-14 6-26 6v2h-2v-1h-2v1h-2v-1H2z"/>', frag: '<path d="M24 3h4v2h3v2h-2c3 1 4 3 4 5a7 7 0 0 1-14 0c0-2 1-4 4-5h-1V5h2z"/>', flash: '<path d="M21 3h6v2h2v10h-10V5h2z"/>', smoke: '<path d="M20 3h8v2h1v10H19V5h1z"/>'};
 const wIconHtml = w => `<span class="wic" aria-hidden="true"><svg viewBox="0 0 48 16">${WICON[w] || ''}</svg></span>`;
-function wIcon(w) { const d = document.createElement('span'); d.className = 'wic'; d.setAttribute('role', 'img'); d.setAttribute('aria-label', WEAP[w] ? WEAP[w].name : ''); d.title = WEAP[w] ? WEAP[w].name : ''; d.innerHTML = '<svg viewBox="0 0 48 16" aria-hidden="true">' + (WICON[w] || '') + '</svg>'; return d; } // 킬 알림 무기 그림
+function wIcon(w) { const d = document.createElement('span'); d.className = 'wic'; d.setAttribute('role', 'img'); d.setAttribute('aria-label', WEAP[w] ? WEAP[w].name : ''); d.title = WEAP[w] ? WEAP[w].name : ''; if (WICON[w]) d.innerHTML = '<svg viewBox="0 0 48 16" aria-hidden="true">' + WICON[w] + '</svg>'; else d.textContent = '·'; return d; } // 킬 알림 무기 그림
 function killFeed(k, mine) {
   const d = document.createElement('div'); d.className = 'kf'; d.style.color = mine ? 'var(--me)' : 'var(--op)';
   const nm = t => { const b = document.createElement('b'); b.textContent = t; return b; }, myN = G.nick || '나';
@@ -2320,7 +2320,7 @@ function makeTarget(kind, x, z, opt = {}) {
   const head = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.46, 0.46), new THREE.MeshLambertMaterial({ color: 0xf2a33a })); head.position.y = 1.63; inner.add(head);
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.14, 0.2, 24), new THREE.MeshBasicMaterial({ color: 0x2a2f38 })); ring.position.set(0, 0.95, 0.225); inner.add(ring);
   g.position.set(x, 0, z); MAPS.range.grp.add(g);
-  const t = { kind, pos: new V3(x, 0, z), vy: 0, hopT: 0.6, hp: MAX_HP, down: 0, fallA: 0, g, inner, body, head, flash: 0, x0: opt.x0, x1: opt.x1, sp: opt.sp || 0, dir: 1, turnT: 0, up: 1, life: 0, t0: 0, active: kind !== 'pop' };
+  const t = { kind, pos: new V3(x, 0, z), vy: 0, hopT: 0.6, hp: MAX_HP, down: 0, fallA: 0, g, inner, body, head, flash: 0, x0: opt.x0, x1: opt.x1, sp: opt.sp || 0, dir: 1, turnT: 0, up: 1, life: 0, age: 0, active: kind !== 'pop' };
   if (kind === 'pop') g.visible = false;
   else { // 남은 체력 바 (맞았을 때만)
     const bg = new THREE.Sprite(new THREE.SpriteMaterial({ color: 0x000000, transparent: true, opacity: 0.55, depthWrite: false }));
@@ -2370,7 +2370,7 @@ function hitTarget(t, dmg, head, w) {
   questAdd('range', 1);
   t.flash = 0.1;
   if (t.kind === 'pop') {
-    if (DR.on) { DR.rts.push(now() - t.t0); DR.hits++; }
+    if (DR.on) { DR.rts.push(t.age); DR.hits++; }
     if (CH.on) CH.n++;
     addXp(w, Math.min(dmg, MAX_HP)); burst(t.pos.clone().add(new V3(0, 1.2, 0)), 0xff6a4a, 10, 4); killSnd();
     popDown(); return;
@@ -2423,7 +2423,7 @@ function chEnd() {
 }
 function popUp() {
   let x; do { x = (Math.random() * 2 - 1) * 15; } while (Math.abs(x) < 1.4);
-  POP.pos.set(x, 0, -10 - Math.random() * 22); POP.hp = MAX_HP; POP.down = 0; POP.up = 0; POP.life = 2.0; POP.t0 = now();
+  POP.pos.set(x, 0, -10 - Math.random() * 22); POP.hp = MAX_HP; POP.down = 0; POP.up = 0; POP.life = 2.0; POP.age = 0;
   POP.active = true; POP.g.visible = true; if (DR.on) DR.n++; if (CH.on) POP.life = 1.5; sfx('tick');
 }
 function popDown() { POP.active = false; POP.g.visible = false; DR.wait = 0.5 + Math.random() * 1.3; CH.wait = 0.15 + Math.random() * 0.25; }
@@ -2449,11 +2449,11 @@ function stepRange(dt) {
     CH.t -= dt;
     if (CH.t <= 0) chEnd();
     else if (!POP.active) { CH.wait -= dt; if (CH.wait <= 0) popUp(); }
-    else { POP.up = Math.min(1, POP.up + dt / 0.12); POP.life -= dt; if (POP.life <= 0) popDown(); }
+    else { POP.up = Math.min(1, POP.up + dt / 0.12); POP.life -= dt; POP.age += dt; if (POP.life <= 0) popDown(); }
   }
   if (DR.on) {
     if (!POP.active) { DR.wait -= dt; if (DR.wait <= 0) { if (DR.n >= DR.total) drillEnd(); else popUp(); } }
-    else { POP.up = Math.min(1, POP.up + dt / 0.12); POP.life -= dt; if (POP.life <= 0) { DR.miss++; popDown(); } }
+    else { POP.up = Math.min(1, POP.up + dt / 0.12); POP.life -= dt; POP.age += dt; if (POP.life <= 0) { DR.miss++; popDown(); } }
   }
   const tt = now();
   for (const t of RT) {
@@ -2749,6 +2749,7 @@ function hostRoom() {
   p.on('error', e => { $('lobbyStatus').textContent = errText(e); });
 }
 function joinRoom() {
+  G.host = false;
   const code = $('codeIn').value.trim().toUpperCase();
   if (code.length !== 5) { $('status').textContent = '5글자 코드를 입력해 주세요.'; return; }
   if (!netAvailable()) return;
@@ -2885,7 +2886,7 @@ function buildQuests() {
 // ---- 상점 ----
 let shopArm = '', shopFocus = '';
 function shopTab(t) { for (const b of $('shopTabs').children) b.classList.toggle('on', b.dataset.s === t); for (const el of $('shopOv').querySelectorAll('[data-sp]')) el.classList.toggle('moff', el.dataset.sp !== t); } // 상점 탭: 무기 / 래핑
-$('shopTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { shopTab(b.dataset.s); $('shopMsg').textContent = ''; shopArm = ''; renderShop(); } });
+$('shopTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { shopTab(b.dataset.s); $('shopMsg').textContent = ''; shopArm = ''; if (shopFocus && WEAP[shopFocus] && !owns(shopFocus)) addTryBtn(shopFocus); renderShop(); } });
 function openShop(w, tab) { shopArm = ''; shopFocus = w || ''; shopTab(tab === 'r' ? 'r' : 'w'); $('shopMsg').textContent = ''; if (w && WEAP[w] && !owns(w)) addTryBtn(w); $('shopOv').classList.remove('hide'); renderShop(); }
 function addTryBtn(w) { const b = document.createElement('button'); b.className = 'ghost tryb'; b.dataset.w = w; b.textContent = `${WEAP[w].name} 사격장에서 써보기`; $('shopMsg').append(b); }
 // 안 산 무기를 사격장에서만 잠깐 써보기 (저장 안 됨, 숙련도 안 오름)
