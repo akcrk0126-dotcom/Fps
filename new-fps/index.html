@@ -247,7 +247,7 @@ button.ghost:hover{color:var(--ink);background:none;border-color:transparent}
     <div class="keys">
       <kbd>WASD</kbd><span>이동</span><kbd>Shift</kbd><span>달리기</span>
       <kbd>Space</kbd><span>점프 · 벽점프</span><kbd>C</kbd><span>슬라이드 · 앉기</span>
-      <kbd>W + 벽</kbd><span>벽타기</span><kbd>좌클릭</kbd><span>공격</span>
+      <kbd>W + 벽</kbd><span>벽타기</span><kbd>좌클릭 · F</kbd><span>공격</span>
       <kbd>우클릭</kbd><span>저격 조준경</span><kbd>R</kbd><span>재장전</span>
       <kbd>1~4 · 휠</kbd><span>무기 바꾸기</span><kbd>G</kbd><span>투척</span>
       <kbd>T</kbd><span>반응속도 훈련</span><kbd>Esc</kbd><span>일시정지</span>
@@ -311,6 +311,7 @@ button.ghost:hover{color:var(--ink);background:none;border-color:transparent}
   <div class="card" style="width:min(420px,100%);text-align:center">
     <div class="lbl">방 코드</div>
     <div class="code" id="lobbyCode">…</div>
+    <div class="row" style="justify-content:center"><button id="bLink" class="ghost">링크 복사</button></div>
     <div id="lobbyStatus" class="note">연결 준비 중…</div>
     <div class="row" style="justify-content:center"><button id="bCancel">취소</button></div>
   </div>
@@ -1343,7 +1344,9 @@ addEventListener('keydown', e => {
   if (!K[e.code]) pressed[e.code] = true; K[e.code] = true;
   if (e.code.startsWith('Digit')) { const n = +e.code.slice(5) - 1; if (n >= 0 && n < 4) switchSlot(n); }
 });
-addEventListener('keyup', e => { K[e.code] = false; });
+addEventListener('keyup', e => { K[e.code] = false; if (e.code === 'KeyF') mouseL = false; });
+// F키로도 공격 (트랙패드용)
+addEventListener('keydown', e => { if (e.code !== 'KeyF' || e.repeat || G.mode === 'menu' || (!locked && !TEST)) return; mouseL = true; me.fired = false; });
 addEventListener('blur', () => { for (const k in K) K[k] = false; mouseL = mouseR = false; });
 addEventListener('mousedown', e => { if (!locked && !TEST) return; if (e.button === 0) { mouseL = true; me.fired = false; } if (e.button === 2) mouseR = true; });
 addEventListener('mouseup', e => { if (e.button === 0) mouseL = false; if (e.button === 2) mouseR = false; });
@@ -1548,10 +1551,16 @@ const BOT_LV = {
   normal: { name: '보통',   spd: 6.0, react: 0.45, turn: 7,  hit: 0.28, head: 0.15, burst: [5, 10], pause: [0.3, 0.6],  jump: 0.15 },
   hard:   { name: '어려움', spd: 7.2, react: 0.26, turn: 12, hit: 0.42, head: 0.25, burst: [8, 15], pause: [0.15, 0.35], jump: 0.3 },
 };
-const BOT = { on: false, lv: BOT_LV.normal, wx: 0, wz: 0, jump: false, ground: false, see: 0, shotT: 0, burst: 0, pauseT: 0, ammo: 30, rel: 0, strafe: 1, strafeT: 0, fieldT: 0, field: null, grid: null, blind: 0, stuckT: 0, grids: new Map() };
+const BOT_W = { // 무기별 거리, 명중 배율
+  ar:  { near: 7,  far: 18, acc: 1 },
+  smg: { near: 4,  far: 12, acc: 0.9 },
+  sg:  { near: 2,  far: 7,  acc: 1.2 },
+  sr:  { near: 14, far: 35, acc: 0.75 },
+};
+const BOT = { on: false, w: 'ar', lv: BOT_LV.normal, wx: 0, wz: 0, jump: false, ground: false, see: 0, shotT: 0, burst: 0, pauseT: 0, ammo: 30, rel: 0, strafe: 1, strafeT: 0, fieldT: 0, field: null, grid: null, blind: 0, stuckT: 0, grids: new Map() };
 const rnd = (a, b) => a + Math.random() * (b - a);
 function botReset() {
-  Object.assign(BOT, { wx: 0, wz: 0, jump: false, see: 0, shotT: 0, burst: Math.round(rnd(...BOT.lv.burst)), pauseT: 0, ammo: 30, rel: 0, strafe: Math.random() < 0.5 ? 1 : -1, strafeT: 0, fieldT: 0, field: null, blind: 0, stuckT: 0 });
+  Object.assign(BOT, { wx: 0, wz: 0, jump: false, see: 0, shotT: 0, burst: Math.round(rnd(...BOT.lv.burst)), pauseT: 0, ammo: WEAP[BOT.w].mag, rel: 0, strafe: Math.random() < 0.5 ? 1 : -1, strafeT: 0, fieldT: 0, field: null, blind: 0, stuckT: 0 });
 }
 function botGrid(y) {
   const key = G.map + ':' + Math.round(y); if (BOT.grids.has(key)) return BOT.grids.get(key);
@@ -1656,9 +1665,9 @@ function botFlash(p) {
   }
 }
 function botFire(be, target, dist) {
-  const L = BOT.lv, mySpd = Math.hypot(me.vel.x, me.vel.z);
-  let p = L.hit * clamp(1.15 - dist / 45, 0.35, 1.1) * (mySpd > 7 ? 0.7 : 1) * (me.grounded ? 1 : 0.8);
-  const hit = Math.random() < p, head = hit && Math.random() < L.head;
+  const L = BOT.lv, W = WEAP[BOT.w], mySpd = Math.hypot(me.vel.x, me.vel.z);
+  let p = L.hit * BOT_W[BOT.w].acc * clamp(1.15 - dist / (BOT.w === 'sr' ? 90 : 45), 0.35, 1.1) * (mySpd > 7 ? 0.7 : 1) * (me.grounded ? 1 : 0.8);
+  const hit = Math.random() < Math.min(0.9, p), head = hit && Math.random() < L.head;
   const dir = target.clone().sub(be).normalize();
   const muzzle = be.clone().addScaledVector(dir, 0.6).add(new V3(0, -0.2, 0));
   let end;
@@ -1668,8 +1677,12 @@ function botFire(be, target, dist) {
     const aim = target.clone().add(side).add(new V3(0, rnd(-0.6, 0.8), 0)); const d2 = aim.sub(be).normalize();
     end = be.clone().addScaledVector(d2, rayWorld(be, d2, 120));
   }
-  tracer(muzzle, end, 0xffb0a0); sfx('ar', be);
-  if (hit) applyDamage(G.idx, Math.round(WEAP.ar.dmg * (head ? WEAP.ar.head : 1)), oi(), { w: 'ar', part: head ? 'head' : 'body' });
+  tracer(muzzle, end, 0xffb0a0); sfx(BOT.w, be);
+  if (!hit) return;
+  let dmg = W.dmg * (head ? W.head : 1);
+  if (W.pellets) dmg *= Math.max(1, Math.round(W.pellets * clamp(1 - dist / 20, 0.15, 0.9)));
+  if (W.falloff && dist > W.falloff[0]) dmg *= W.falloff[1];
+  applyDamage(G.idx, Math.round(dmg), oi(), { w: BOT.w, part: head ? 'head' : 'body' });
 }
 function botThink(dt) {
   BOT.wx = BOT.wz = 0;
@@ -1694,9 +1707,9 @@ function botThink(dt) {
   if (vis) {
     BOT.strafeT -= dt; if (BOT.strafeT <= 0) { BOT.strafeT = rnd(0.5, 1.5); if (Math.random() < 0.6) BOT.strafe *= -1; }
     const fx = -Math.sin(opp.yaw), fz = -Math.cos(opp.yaw);
-    const fwd = dist > 18 ? 0.8 : dist < 7 ? -0.6 : 0;
+    const R = BOT_W[BOT.w]; const fwd = dist > R.far ? 0.8 : dist < R.near ? -0.6 : 0;
     mx = -fz * BOT.strafe + fx * fwd; mz = fx * BOT.strafe + fz * fwd;
-    if (dist > 18) { const pd = botPathDir(); if (pd) { mx = pd[0] + mx * 0.4; mz = pd[1] + mz * 0.4; } }
+    if (dist > R.far) { const pd = botPathDir(); if (pd) { mx = pd[0] + mx * 0.4; mz = pd[1] + mz * 0.4; } }
     if (BOT.ground && L.jump && Math.random() < L.jump * dt) BOT.jump = true;
   } else {
     const pd = botPathDir();
@@ -1710,15 +1723,15 @@ function botThink(dt) {
     if (BOT.ground && v < L.spd * 0.3) { BOT.stuckT += dt; if (BOT.stuckT > 0.35) { BOT.stuckT = 0; BOT.jump = true; BOT.strafe *= -1; } } else BOT.stuckT = 0;
   }
   // 사격
-  if (BOT.rel > 0) { BOT.rel -= dt; if (BOT.rel <= 0) BOT.ammo = 30; return; }
+  if (BOT.rel > 0) { BOT.rel -= dt; if (BOT.rel <= 0) BOT.ammo = WEAP[BOT.w].mag; return; }
   if (!vis || BOT.see < L.react || Math.abs(dy) > 0.3) return;
   if (BOT.pauseT > 0) { BOT.pauseT -= dt; return; }
   BOT.shotT -= dt;
   while (BOT.shotT <= 0 && BOT.ammo > 0 && G.hp[G.idx] > 0 && live()) {
-    BOT.shotT += WEAP.ar.rate; BOT.ammo--; botFire(be, target, dist);
-    if (--BOT.burst <= 0) { BOT.burst = Math.round(rnd(...L.burst)); BOT.pauseT = rnd(...L.pause); BOT.shotT = 0; break; }
+    const W = WEAP[BOT.w]; BOT.shotT += W.rate + (W.auto ? 0 : rnd(...L.pause)); BOT.ammo--; botFire(be, target, dist);
+    if (W.auto && --BOT.burst <= 0) { BOT.burst = Math.round(rnd(...L.burst)); BOT.pauseT = rnd(...L.pause); BOT.shotT = 0; break; }
   }
-  if (BOT.ammo <= 0) { BOT.rel = WEAP.ar.reload; }
+  if (BOT.ammo <= 0) { BOT.rel = WEAP[BOT.w].reload; }
 }
 
 // ================= 공격 =================
@@ -2210,11 +2223,11 @@ function hostRoom() {
   audioInit(); closeNet();
   const code = makeCode();
   $('menu').classList.add('hide'); $('lobby').classList.remove('hide');
-  $('lobbyCode').textContent = '…'; $('lobbyStatus').textContent = '연결 서버에 방을 만드는 중…';
+  $('lobbyCode').textContent = '…'; $('bLink').disabled = true; $('bLink').textContent = '링크 복사'; $('lobbyStatus').textContent = '연결 서버에 방을 만드는 중…';
   let p; try { p = new Peer('akfps-' + code, peerOpts()); } catch (e) { $('lobbyStatus').textContent = errText(e); return; }
   NET.peer = p; NET.code = code;
   p.on('disconnected', () => { try { if (!p.destroyed) p.reconnect(); } catch (e) {} });
-  p.on('open', () => { $('lobbyCode').textContent = code; $('lobbyStatus').textContent = '친구를 기다리는 중… (학교 와이파이에서는 막힐 수 있어요)'; });
+  p.on('open', () => { $('lobbyCode').textContent = code; $('bLink').disabled = false; $('lobbyStatus').textContent = '친구를 기다리는 중… (학교 와이파이에서는 막힐 수 있어요)'; });
   p.on('connection', c => {
     if (NET.conn && NET.conn.open && !(G.netWait > 0)) { c.on('open', () => c.close()); return; }
     const old = NET.conn; NET.conn = c; wire(c); if (old) { try { old.close(); } catch (e) {} } if (G.mode === 'menu') $('lobbyStatus').textContent = '친구가 들어오는 중…';
@@ -2380,6 +2393,18 @@ $('bShopX').onclick = closeShop;
 $('shopOv').addEventListener('click', e => { if (e.target === $('shopOv')) closeShop(); });
 ecoUi = () => { if (G.mode === 'menu') { $('coin').textContent = ECO.coin; buildQuests(); } if (!$('shopOv').classList.contains('hide')) renderShop(); };
 $('bHost').onclick = hostRoom;
+const roomLink = c => location.origin + location.pathname + '?room=' + c;
+$('bLink').onclick = () => {
+  const url = roomLink(NET.code), done = () => { $('bLink').textContent = '복사됐어요'; };
+  const fallback = () => { const t = document.createElement('textarea'); t.value = url; document.body.append(t); t.select(); try { document.execCommand('copy'); done(); } catch (e) { $('lobbyStatus').textContent = url; } t.remove(); };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done, fallback); else fallback();
+};
+// 링크로 들어오면 바로 참가
+{ const rc = (qs.get('room') || '').toUpperCase();
+  if (/^[A-Z0-9]{5}$/.test(rc)) {
+    try { history.replaceState(null, '', location.pathname); } catch (e) {}
+    $('codeIn').value = rc; setTimeout(joinRoom, 300);
+  } }
 $('bJoin').onclick = joinRoom;
 $('codeIn').addEventListener('keydown', e => { if (e.key === 'Enter') joinRoom(); });
 $('bPrac').onclick = () => { audioInit(); closeNet(); startMatch('practice', true, pickMap()); };
@@ -2501,7 +2526,8 @@ function startMatch(mode, host, map) {
   G.score = [0, 0]; G.round = 0; G.hp = [MAX_HP, MAX_HP]; G.phase = 'wait'; G.t = 0; lastPh = '';
   opp.mesh.visible = mode !== 'range'; opp.mesh.userData.mats[0].color.set(0xff5a5a); opp.sk = 0; opp.au = 0; opp.wr = -1;
   BOT.on = mode === 'practice' && G.botPick !== 'off'; BOT.lv = BOT_LV[G.botPick] || BOT_LV.normal; BOT.grid = null; BOT.grids.clear();
-  opp.w = mode === 'practice' ? 'ar' : G.oppLo[0];
+  BOT.w = BOT.on ? Object.keys(BOT_W)[Math.floor(Math.random() * 4)] : 'ar';
+  opp.w = mode === 'practice' ? BOT.w : G.oppLo[0];
   if (mode === 'practice') G.oppLo = DEFAULT_LO.slice();
   resetSelf();
   if (mode === 'practice') resetDummy(); else { const s = SPAWN[oi()]; opp.pos.set(...s.p); opp.tPos.copy(opp.pos); opp.vel.set(0, 0, 0); opp.yaw = s.yaw; opp.last = now(); }
