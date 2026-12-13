@@ -337,6 +337,8 @@ button.ghost:hover{color:var(--ink);background:none;border-color:transparent}
     <div class="srow" data-tab="scr"><label for="cszIn">조준점 크기</label><input id="cszIn" type="range" min="50" max="200" step="10" value="100"><span id="cszV">100</span></div>
     <div class="srow" data-tab="scr"><label>피해 숫자</label><div class="seg" id="dnSeg"><button data-n="1">켜기</button><button data-n="0">끄기</button></div><span></span></div>
     <div class="srow" data-tab="ctl"><label>상하 반전</label><div class="seg" id="iySeg"><button data-y="1">켜기</button><button data-y="0">끄기</button></div><span></span></div>
+    <div class="srow" data-tab="scr"><label>들고 있는 무기</label><div class="seg" id="vmSeg"><button data-v="0">보이기</button><button data-v="1">숨기기</button></div><span></span></div>
+    <div class="srow" data-tab="scr"><label>히트마커</label><div class="seg" id="hmSeg"><button data-v="0">켜기</button><button data-v="1">끄기</button></div><span></span></div>
     <div class="srow" data-tab="ctl"><label>무한 탄약</label><div class="seg" id="iaSeg"><button data-a="1">켜기</button><button data-a="0">끄기</button></div><span></span></div>
     <div class="lbl" data-tab="scr">조준점</div>
     <div class="cgrid" id="crossGrid" data-tab="scr"></div>
@@ -1700,7 +1702,7 @@ function resetSettings() {
   const sl = (id, v) => { $(id).value = v; $(id).dispatchEvent(new Event('input')); };
   const sg = (id, sel) => { const b = $(id).querySelector(sel); if (b) b.click(); };
   sg('devSeg', '[data-d="pad"]'); sl('sens', 1.8); sg('devSeg', '[data-d="mouse"]'); sl('sens', 1);
-  sl('scopeIn', 0.8); sl('fovIn', 90); sl('volIn', 100); sl('stepIn', 100); sl('briIn', 100); sl('shakeIn', 100); sl('cszIn', 100); sl('gunIn', 100); sg('iaSeg', '[data-a="0"]'); sg('iySeg', '[data-y="0"]');
+  sl('scopeIn', 0.8); sl('fovIn', 90); sl('volIn', 100); sl('stepIn', 100); sl('briIn', 100); sl('shakeIn', 100); sl('cszIn', 100); sl('gunIn', 100); sg('iaSeg', '[data-a="0"]'); sg('iySeg', '[data-y="0"]'); sg('vmSeg', '[data-v="0"]'); sg('hmSeg', '[data-v="0"]');
   sg('opcSeg', '[data-c="red"]'); sg('kcSeg', '[data-k="1"]'); sg('gfxSeg', '[data-q="mid"]'); sg('fpsSeg', '[data-f="0"]');
   sg('ccSeg', '[data-c="0"]'); sg('ksSeg', '[data-s="0"]'); sg('hoSeg', '[data-h="0"]'); sg('dnSeg', '[data-n="1"]'); sg('tsSeg', '[data-s="1"]');
   const c0 = $('crossGrid').querySelector('[data-i="0"]'); if (c0) c0.click();
@@ -1759,6 +1761,11 @@ G.invY = load('nfps_iy', 0) ? 1 : 0;
 function iyUi() { for (const b of $('iySeg').children) b.classList.toggle('on', +b.dataset.y === G.invY); }
 for (const b of $('iySeg').children) b.onclick = () => { G.invY = +b.dataset.y; save('nfps_iy', G.invY); iyUi(); };
 iyUi();
+G.hideVM = load('nfps_hvm', 0) ? 1 : 0; G.hideHM = load('nfps_hhm', 0) ? 1 : 0;
+function vmUi() { for (const b of $('vmSeg').children) b.classList.toggle('on', +b.dataset.v === G.hideVM); for (const b of $('hmSeg').children) b.classList.toggle('on', +b.dataset.v === G.hideHM); }
+for (const b of $('vmSeg').children) b.onclick = () => { G.hideVM = +b.dataset.v; save('nfps_hvm', G.hideVM); vmUi(); };
+for (const b of $('hmSeg').children) b.onclick = () => { G.hideHM = +b.dataset.v; save('nfps_hhm', G.hideHM); vmUi(); };
+vmUi();
 iaUi();
 G.dmgNum = load('nfps_dn', 1) ? 1 : 0;
 function dnUi() { for (const b of $('dnSeg').children) b.classList.toggle('on', +b.dataset.n === G.dmgNum); }
@@ -2498,7 +2505,7 @@ function updateHud(dt) {
   const kn = k === 'knuck'; $('stam').classList.toggle('hide', !kn);
   if (kn) [...$('stam').children].forEach((p, i) => p.classList.toggle('f', i < Math.floor(me.stam + 1e-6)));
   $('cue').textContent = kn ? KNUCK_DMG[me.kIdx] : (k === 'hammer' && me.hamCombo ? '↓ 내려찍기' : (k === 'katana' ? (me.pitch > 0.17 ? '↑' : '→') : ''));
-  hitT -= dt; $('hitm').style.opacity = hitT > 0 ? 1 : 0;
+  hitT -= dt; $('hitm').style.opacity = hitT > 0 && !G.hideHM ? 1 : 0;
   killT -= dt; { const km = $('killm'); km.style.opacity = killT > 0 ? Math.min(1, killT * 3) : 0; km.style.transform = `translate(-50%,-50%) rotate(45deg) scale(${killT > 0 ? 1 + (0.55 - killT) * 0.6 : 1})`; }
   // 맞은 방향: 1대1이라 상대 쪽을 가리켜요 (자기 수류탄 피해는 표시 안 함)
   if (G.round !== lastHpR) { lastHpR = G.round; lastHp = hp; }
@@ -2583,7 +2590,7 @@ function showOver() {
 let bob = 0;
 function updateVM(dt) {
   const k = me.slam ? 'hammer' : curW();
-  for (const m in VMODELS) VMODELS[m].visible = m === k && alive() && !me.scoped;
+  for (const m in VMODELS) VMODELS[m].visible = m === k && alive() && !me.scoped && !G.hideVM;
   const g = VMODELS[k];
   const hs = Math.hypot(me.vel.x, me.vel.z); if (me.grounded && hs > 1 && me.slide <= 0) bob += dt * hs * 1.3;
   const bx2 = Math.sin(bob) * 0.012 * G.shake, by = -Math.abs(Math.cos(bob)) * 0.012 * G.shake;
